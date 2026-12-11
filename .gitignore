@@ -1,0 +1,6 @@
+/** Files and directories excluded from version control. */
+node_modules/
+dist/
+.env.local
+.env.*.local
+coverage/

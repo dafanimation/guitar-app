@@ -1,0 +1,73 @@
+/** Hook for capturing microphone audio and exposing a Web Audio analyser. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface UseMicrophoneResult {
+  stream: MediaStream | null;
+  analyser: AnalyserNode | null;
+  error: string | null;
+  isCapturing: boolean;
+  startCapture: () => Promise<void>;
+  stopCapture: () => void;
+}
+
+export function useMicrophone(): UseMicrophoneResult {
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const contextRef = useRef<AudioContext | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCapture = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+
+    if (contextRef.current) {
+      void contextRef.current.close();
+      contextRef.current = null;
+    }
+
+    setStream(null);
+    setAnalyser(null);
+    setIsCapturing(false);
+  }, []);
+
+  const startCapture = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Este navegador no admite la captura de micrófono.');
+      return;
+    }
+
+    try {
+      setError(null);
+      const nextStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+
+      const context = new AudioContext();
+      await context.resume();
+      const source = context.createMediaStreamSource(nextStream);
+      const nextAnalyser = context.createAnalyser();
+      nextAnalyser.fftSize = 2048;
+      nextAnalyser.smoothingTimeConstant = 0.82;
+      source.connect(nextAnalyser);
+
+      contextRef.current = context;
+      streamRef.current = nextStream;
+      setStream(nextStream);
+      setAnalyser(nextAnalyser);
+      setIsCapturing(true);
+    } catch (captureError) {
+      if (captureError instanceof DOMException && captureError.name === 'NotAllowedError') {
+        setError('Permiso de micrófono denegado. Actívalo desde la configuración del navegador.');
+      } else {
+        setError('No se pudo iniciar el micrófono. Comprueba que esté conectado e disponible.');
+      }
+      setIsCapturing(false);
+    }
+  }, []);
+
+  useEffect(() => stopCapture, [stopCapture]);
+
+  return { stream, analyser, error, isCapturing, startCapture, stopCapture };
+}
