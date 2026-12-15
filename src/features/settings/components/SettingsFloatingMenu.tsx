@@ -1,49 +1,46 @@
-/** Responsive floating settings drawer for app appearance preferences. */
+/** Responsive floating settings drawer: appearance, Play and Ensayo windows. */
 import { useEffect, useRef, useState } from 'react';
 import {
   useSettings,
   type ChordBankPosition,
   type FontFamily,
+  type InterfaceMode,
   type Theme,
   type PlayLayout,
+  type PracticeWindowId,
 } from '@/features/settings/SettingsContext';
+
+const WINDOW_LABELS: Array<[PracticeWindowId, string]> = [
+  ['transport', 'Transport'],
+  ['song', 'Canción'],
+  ['acordes', 'Acordes'],
+  ['tabs', 'Tablaturas'],
+  ['audio', 'Audio y grabación'],
+  ['metronome', 'Metrónomo'],
+  ['detector', 'Detector de acordes'],
+  ['autoscroll', 'Auto-scroll'],
+  ['voice', 'Voz'],
+  ['tuner', 'Afinador'],
+];
 
 export function SettingsFloatingMenu() {
   const [open, setOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const {
-    theme,
-    fontFamily,
-    lyricsFontSize,
-    tabsFontSize,
-    lineHeight,
-    showTabs,
-    blockSpacing,
-    chordGap,
-    showChordBank,
-    chordBankPosition,
-    playLayout,
-    playShowSpectrum,
-    playShowMetronome,
-    playShowAutoScroll,
-    playShowNav,
-    compactToolbar,
-    setTheme,
-    setFontFamily,
-    setLyricsFontSize,
-    setTabsFontSize,
-    setLineHeight,
-    setShowTabs,
-    setBlockSpacing,
-    setChordGap,
-    setShowChordBank,
-    setChordBankPosition,
-    setPlayLayout,
-    setPlayShowSpectrum,
-    setPlayShowMetronome,
-    setPlayShowAutoScroll,
-    setPlayShowNav,
-    setCompactToolbar,
+    interfaceMode, theme, fontFamily,
+    lyricsFontSize, tabsFontSize, lineHeight,
+    showTabs, blockSpacing, chordGap,
+    showChordBank, chordBankPosition,
+    playLayout, playShowSpectrum, playShowMetronome,
+    playShowAutoScroll, playShowNav, compactToolbar,
+    practiceVisibility,
+    setTheme, setInterfaceMode, setFontFamily,
+    setLyricsFontSize, setTabsFontSize, setLineHeight,
+    setShowTabs, setBlockSpacing, setChordGap,
+    setShowChordBank, setChordBankPosition,
+    setPlayLayout, setPlayShowSpectrum, setPlayShowMetronome,
+    setPlayShowAutoScroll, setPlayShowNav, setCompactToolbar,
+    setPracticeWindow,
     resetSettings,
   } = useSettings();
 
@@ -53,13 +50,19 @@ export function SettingsFloatingMenu() {
 
   useEffect(() => {
     if (!open) return;
-
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [open]);
+
+  // Permite abrir el panel desde el overlay de Ensayo (botón ⚙️ en cabecera).
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    window.addEventListener('open-settings', handler);
+    return () => window.removeEventListener('open-settings', handler);
+  }, []);
 
   const themes: Array<{ value: Theme; label: string }> = [
     { value: 'dark', label: 'Oscuro' },
@@ -126,6 +129,15 @@ export function SettingsFloatingMenu() {
               </div>
             </fieldset>
 
+            <label className="settings-field">
+              <span>Modo de interfaz</span>
+              <select value={interfaceMode} onChange={(event) => setInterfaceMode(event.target.value as InterfaceMode)}>
+                <option value="auto">Automático</option>
+                <option value="pc">PC</option>
+                <option value="mobile">Móvil</option>
+              </select>
+            </label>
+
             <div className="settings-section-title">Tipografía y espaciado</div>
             <label className="settings-field">
               <span>Tipografía</span>
@@ -142,10 +154,7 @@ export function SettingsFloatingMenu() {
             <label className="settings-field">
               <span>Tamaño de letra <strong>{lyricsFontSize}px</strong></span>
               <input
-                type="range"
-                min={12}
-                max={180}
-                step={1}
+                type="range" min={12} max={180} step={1}
                 value={lyricsFontSize}
                 onChange={(event) => setLyricsFontSize(Number(event.target.value))}
               />
@@ -154,10 +163,7 @@ export function SettingsFloatingMenu() {
             <label className="settings-field">
               <span>Tamaño de tablatura <strong>{tabsFontSize}px</strong></span>
               <input
-                type="range"
-                min={10}
-                max={48}
-                step={1}
+                type="range" min={10} max={48} step={1}
                 value={tabsFontSize}
                 onChange={(event) => setTabsFontSize(Number(event.target.value))}
               />
@@ -166,10 +172,7 @@ export function SettingsFloatingMenu() {
             <label className="settings-field">
               <span>Interlineado interno <strong>{lineHeight.toFixed(2)}</strong></span>
               <input
-                type="range"
-                min={0.5}
-                max={2.5}
-                step={0.05}
+                type="range" min={0.5} max={2.5} step={0.05}
                 value={lineHeight}
                 onChange={(event) => setLineHeight(Number(event.target.value))}
               />
@@ -190,10 +193,7 @@ export function SettingsFloatingMenu() {
             <label className="settings-field">
               <span>Espaciado entre bloques <strong>{blockSpacing.toFixed(1)}</strong></span>
               <input
-                type="range"
-                min={-1}
-                max={3}
-                step={0.05}
+                type="range" min={-1} max={3} step={0.05}
                 value={blockSpacing}
                 onChange={(event) => setBlockSpacing(Number(event.target.value))}
               />
@@ -202,10 +202,7 @@ export function SettingsFloatingMenu() {
             <label className="settings-field">
               <span>Espacio acorde-letra <strong>{chordGap.toFixed(1)}</strong></span>
               <input
-                type="range"
-                min={-1}
-                max={1.5}
-                step={0.05}
+                type="range" min={-1} max={1.5} step={0.05}
                 value={chordGap}
                 onChange={(event) => setChordGap(Number(event.target.value))}
               />
@@ -248,6 +245,23 @@ export function SettingsFloatingMenu() {
               <label className="settings-field settings-switch-row"><span>Auto-scroll</span><input type="checkbox" checked={playShowAutoScroll} onChange={(event) => setPlayShowAutoScroll(event.target.checked)} role="switch" /></label>
               <label className="settings-field settings-switch-row"><span>Navegación de línea</span><input type="checkbox" checked={playShowNav} onChange={(event) => setPlayShowNav(event.target.checked)} role="switch" /></label>
               <label className="settings-field settings-switch-row"><span>Barra compacta con iconos</span><input type="checkbox" checked={compactToolbar} onChange={(event) => setCompactToolbar(event.target.checked)} role="switch" /></label>
+            </fieldset>
+
+            {/* ── NUEVA SECCIÓN: Ventanas de Ensayo ─────────────────── */}
+            <fieldset className="settings-group">
+              <legend>Ventanas de Ensayo</legend>
+              <p className="settings-tabs-note">Elige qué ventanas flotantes se muestran en el espacio de ensayo.</p>
+              {WINDOW_LABELS.map(([id, label]) => (
+                <label key={id} className="settings-field settings-switch-row">
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    checked={practiceVisibility[id]}
+                    onChange={(event) => setPracticeWindow(id, event.target.checked)}
+                    role="switch"
+                  />
+                </label>
+              ))}
             </fieldset>
 
             <button type="button" className="settings-reset" onClick={resetSettings}>

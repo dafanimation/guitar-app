@@ -1,3 +1,11 @@
+// Descripción: "Parser de canciones en texto plano para GuitarAPP"
+// Mejoras recientes: 1.2.0
+// Ubicación: src/features/library/parser.ts
+// ============================================================================
+// IMPORTANTE: NO modificar analyser.fftSize aquí. El detector de acordes
+// Mejoras pendientes:
+
+// ============================================================================
 /** Hand-written parser for importing GuitarAPP plain-text song files. */
 import type {
   ChordPosition,
@@ -167,7 +175,7 @@ export function parseSongFile(fileContent: string, fileName: string): Song {
     }
 
     if (isChordLine(trimmed)) {
-      pendingChords = extractChordPositions(trimmed);
+      pendingChords = extractChordPositions(rawLine);
       continue;
     }
 

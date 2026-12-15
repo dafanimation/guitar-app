@@ -1,3 +1,9 @@
+// Descripción: "Pruebas unitarias para el parser de canciones en texto plano"
+// Mejoras recientes: 1.2.0
+// Ubicación: src/features/library/parser.test.ts
+// ============================================================================
+// Revisiones pendientes:
+
 /** Unit tests for the plain-text guitar song parser. */
 import { describe, expect, it } from 'vitest';
 import { parseSongFile } from './parser';

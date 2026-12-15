@@ -1,4 +1,11 @@
+// Description: Componente que representa un metrónomo con corrección de deriva utilizando la API Web Audio. El componente muestra un indicador visual de cuatro tiempos y reproduce un sonido de clic en cada tiempo, con un tono más alto para el primer tiempo del compás. El componente permite ajustar el tempo (BPM), iniciar y detener la reproducción, y silenciar el sonido.
+// Dependencias: React, useEffect, useRef, useState, AudioContext
+// Props: bpm (number) - Tempo en BPM; isPlaying (boolean) - Indica si el metrónomo está reproduciendo; muted (boolean, opcional) - Indica si el sonido está silenciado.
+// Ubicación: src/features/practice/components/Metronome.tsx
+// Versión: 1.0.0
+
 /** Drift-corrected Web Audio metronome with a four-beat visual indicator. */
+
 import { useEffect, useRef, useState } from 'react';
 
 interface MetronomeProps {

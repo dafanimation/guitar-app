@@ -1,3 +1,11 @@
+// ============================================================================
+// GuitarAPP · Espectro de frecuencias en tiempo real (canvas)
+// Ubicación: src/features/practice/components/AudioSpectrum.tsx
+// Versión:   1.1.0
+//
+// IMPORTANTE: NO modificar analyser.fftSize aquí. El detector de acordes
+// usa el mismo AnalyserNode y necesita resolución estable.
+// ============================================================================
 import { useEffect, useRef } from 'react';
 
 interface AudioSpectrumProps {
@@ -12,7 +20,6 @@ export function AudioSpectrum({ analyser }: AudioSpectrumProps) {
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    analyser.fftSize = 2048;
     const frequencies = new Uint8Array(analyser.frequencyBinCount);
     let frame = 0;
 
@@ -28,7 +35,7 @@ export function AudioSpectrum({ analyser }: AudioSpectrumProps) {
       gradient.addColorStop(1, '#ef4444');
       context.fillStyle = gradient;
 
-      const barCount = 64;
+      const barCount = 48;
       const gap = 2;
       const barWidth = width / barCount - gap;
       for (let index = 0; index < barCount; index += 1) {
@@ -43,5 +50,14 @@ export function AudioSpectrum({ analyser }: AudioSpectrumProps) {
     return () => cancelAnimationFrame(frame);
   }, [analyser]);
 
-  return <canvas className="audio-spectrum" ref={canvasRef} width={640} height={100} role="img" aria-label="Espectro de frecuencias del micrófono" />;
+  return (
+    <canvas
+      className="audio-spectrum"
+      ref={canvasRef}
+      width={640}
+      height={100}
+      role="img"
+      aria-label="Espectro de frecuencias del micrófono"
+    />
+  );
 }

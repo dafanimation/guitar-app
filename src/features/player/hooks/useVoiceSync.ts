@@ -1,38 +1,31 @@
-/** Native Web Speech API hook for karaoke lyric synchronization. */
+// ============================================================================
+// GuitarAPP · Reconocimiento de voz (karaoke + comandos)
+// Ubicación: src/features/player/hooks/useVoiceSync.ts
+// v1.1.0
+// Cambios:
+//   · Añade option.onFinalPhrase(phrase) para consumir comandos de voz
+//     reutilizando la misma instancia de SpeechRecognition (evita que dos
+//     instancias compitan por el micrófono y fallen silenciosamente).
+//   · startListening ahora es idempotente: reintenta start() con try/catch.
+// ============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-interface SpeechRecognitionAlternativeLike {
-  transcript: string;
-}
-
-interface SpeechRecognitionResultLike {
-  0: SpeechRecognitionAlternativeLike;
-  isFinal: boolean;
-}
-
-interface SpeechRecognitionResultListLike {
-  [index: number]: SpeechRecognitionResultLike;
-  length: number;
-}
-
-interface SpeechRecognitionEventLike {
-  resultIndex: number;
-  results: SpeechRecognitionResultListLike;
-}
-
+interface SpeechRecognitionAlternativeLike { transcript: string; }
+interface SpeechRecognitionResultLike { 0: SpeechRecognitionAlternativeLike; isFinal: boolean; }
+interface SpeechRecognitionResultListLike { [index: number]: SpeechRecognitionResultLike; length: number; }
+interface SpeechRecognitionEventLike { resultIndex: number; results: SpeechRecognitionResultListLike; }
 interface SpeechRecognitionLike {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
+  continuous: boolean; interimResults: boolean; lang: string;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
+  start: () => void; stop: () => void;
 }
+interface SpeechRecognitionConstructor { new (): SpeechRecognitionLike; }
 
-interface SpeechRecognitionConstructor {
-  new (): SpeechRecognitionLike;
+export interface UseVoiceSyncOptions {
+  /** Se invoca por cada frase FINAL que reconoce el navegador. */
+  onFinalPhrase?: (phrase: string) => void;
 }
 
 export interface VoiceSyncResult {
@@ -44,23 +37,21 @@ export interface VoiceSyncResult {
 }
 
 export function normalizeLyricText(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
-export function useVoiceSync(): VoiceSyncResult {
+export function useVoiceSync(options: UseVoiceSyncOptions = {}): VoiceSyncResult {
   const [transcript, setTranscript] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const optionsRef = useRef(options);
+
+  useEffect(() => { optionsRef.current = options; });
 
   const stopListening = useCallback(() => {
-    recognitionRef.current?.stop();
+    try { recognitionRef.current?.stop(); } catch { /* ignore */ }
   }, []);
 
   const startListening = useCallback(() => {
@@ -69,7 +60,6 @@ export function useVoiceSync(): VoiceSyncResult {
       webkitSpeechRecognition?: SpeechRecognitionConstructor;
     };
     const Recognition = browserWindow.SpeechRecognition ?? browserWindow.webkitSpeechRecognition;
-
     if (!Recognition) {
       setError('Reconocimiento de voz no disponible en este navegador.');
       setIsListening(false);
@@ -77,7 +67,8 @@ export function useVoiceSync(): VoiceSyncResult {
     }
 
     if (recognitionRef.current) {
-      recognitionRef.current.start();
+      try { recognitionRef.current.start(); } catch { /* ya iniciado */ }
+      setIsListening(true);
       return;
     }
 
@@ -93,6 +84,15 @@ export function useVoiceSync(): VoiceSyncResult {
           nextTranscript += `${event.results[index][0].transcript} `;
         }
         setTranscript(normalizeLyricText(nextTranscript));
+
+        // Frases finales nuevas → comandos de voz
+        const startIndex = Math.max(0, event.resultIndex ?? 0);
+        for (let index = startIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          if (result.isFinal && result[0]) {
+            optionsRef.current.onFinalPhrase?.(result[0].transcript.toLowerCase().trim());
+          }
+        }
       };
       recognition.onerror = (event) => {
         setError(event.error === 'not-allowed'
@@ -113,7 +113,7 @@ export function useVoiceSync(): VoiceSyncResult {
   }, []);
 
   useEffect(() => () => {
-    recognitionRef.current?.stop();
+    try { recognitionRef.current?.stop(); } catch { /* ignore */ }
   }, []);
 
   return { transcript, isListening, error, startListening, stopListening };

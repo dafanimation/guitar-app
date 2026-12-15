@@ -1,3 +1,10 @@
+// Description: Renders lyric text with chords aligned to exact character positions. The component highlights sung words and allows interaction with chords.  
+// Dependencies: React, Line type from '@/types/song'
+// Props: line (Line) - The line of lyrics and chords to render; isActive (boolean, optional) - Indicates if the line is currently active; onChordClick (function, optional) - Callback when a chord is clicked; matchedChord (string, optional) - Chord to highlight as matched; sungWords (string[], optional) - List of words that have been sung.
+// Location: src/features/player/components/ChordLine.tsx
+// Version: 1.0.0
+// Mejora: Se ha agregado la propiedad `sungWords` para resaltar las palabras cantadas en la letra, mejorando la experiencia de karaoke y la interacción con los acordes.
+// Mejoras : traducir la letra a otros idiomas y permitir la personalización de la apariencia de los acordes y las letras para mejorar la experiencia del usuario.
 /** Renders lyric text with chords aligned to exact character positions. */
 import type { Line } from '@/types/song';
 

@@ -1,3 +1,8 @@
+/** Descripcion: Diagrama SVG responsivo para acordes de guitarra con variaciones alternativas. 
+ * Version: 1.0. 
+ * Ubicacion: src/features/chords/components/ChordDiagram.tsx
+ * 
+ * Mejoras:  */
 /** Responsive SVG guitar chord diagram with alternate variations. */
 import { useEffect, useState } from 'react';
 import { findChordEntry, type ChordVariation } from '@/features/chords/chordDictionary';

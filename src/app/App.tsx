@@ -1,9 +1,17 @@
+/* Descripcion: Componente principal de la aplicación con una tabla de rutas mínima y navegación.
+ * Version: 1.0. 
+ * Ubicacion: src/app/App.tsx
+ * 
+ * Mejoras:  */
 /** Main application shell with a minimal route table and navigation. */
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext';
 import { SyncStatus } from '@/features/sync/components/SyncStatus';
 import { useSync } from '@/features/sync/SyncContext';
+import { useSettings } from '@/features/settings/SettingsContext';
+import { useInterfaceMode } from '@/features/settings/useInterfaceMode';
+import { IconButton } from '@/components/IconButton';
 
 const LibraryPage = lazy(() => import('@/features/library/pages/LibraryPage').then((module) => ({ default: module.LibraryPage })));
 const TunerPage = lazy(() => import('@/features/tuner/pages/TunerPage').then((module) => ({ default: module.TunerPage })));
@@ -29,6 +37,8 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 export function App() {
   const auth = useAuth();
   const sync = useSync();
+  const { interfaceMode, setInterfaceMode } = useSettings();
+  const isMobileLayout = useInterfaceMode();
   const userId = auth.user?.id;
   const syncNow = sync.syncNow;
 
@@ -57,6 +67,14 @@ export function App() {
             <NavLink to="/practice">Ensayo</NavLink>
           </nav>
           <SyncStatus />
+          <IconButton
+            icon={isMobileLayout ? '▣' : '▭'}
+            tooltip={`Cambiar a modo ${isMobileLayout ? 'PC' : 'Móvil'}`}
+            onClick={() => setInterfaceMode(isMobileLayout ? 'pc' : 'mobile')}
+            className="interface-mode-toggle"
+            pressed={interfaceMode !== 'auto'}
+            variant={interfaceMode !== 'auto' ? 'active' : 'default'}
+          />
           {auth.configured && (
             <div className="auth-account">
               {auth.user ? (

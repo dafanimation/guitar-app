@@ -1,12 +1,30 @@
-/** Persisted user preferences for theme, typography and readable font sizes. */
+/** Persisted user preferences: theme, typography, Ensayo windows visibility. */
 import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
 export type Theme = 'dark' | 'light' | 'sepia';
 export type FontFamily = 'sans' | 'serif' | 'mono';
 export type ChordBankPosition = 'right' | 'top';
 export type PlayLayout = 'columns' | 'rows' | 'simple';
+export type InterfaceMode = 'auto' | 'pc' | 'mobile';
+
+/** Ventanas flotantes del Modo Ensayo (overlay fullscreen). */
+export interface PracticeVisibility {
+  transport: boolean;
+  song: boolean;
+  acordes: boolean;
+  tabs: boolean;
+  audio: boolean;
+  metronome: boolean;
+  detector: boolean;
+  autoscroll: boolean;
+  voice: boolean;
+  tuner: boolean;
+}
+
+export type PracticeWindowId = keyof PracticeVisibility;
 
 export interface SettingsState {
+  interfaceMode: InterfaceMode;
   theme: Theme;
   fontFamily: FontFamily;
   lyricsFontSize: number;
@@ -23,9 +41,11 @@ export interface SettingsState {
   playShowAutoScroll: boolean;
   playShowNav: boolean;
   compactToolbar: boolean;
+  practiceVisibility: PracticeVisibility;
 }
 
 interface SettingsContextValue extends SettingsState {
+  setInterfaceMode: (mode: InterfaceMode) => void;
   setTheme: (theme: Theme) => void;
   setFontFamily: (fontFamily: FontFamily) => void;
   setLyricsFontSize: (size: number) => void;
@@ -42,11 +62,30 @@ interface SettingsContextValue extends SettingsState {
   setPlayShowAutoScroll: (show: boolean) => void;
   setPlayShowNav: (show: boolean) => void;
   setCompactToolbar: (compact: boolean) => void;
+  /** Reemplaza el mapa completo de visibilidad. */
+  setPracticeVisibility: (v: PracticeVisibility) => void;
+  /** Activa/desactiva una sola ventana de Ensayo. */
+  setPracticeWindow: (id: PracticeWindowId, visible: boolean) => void;
   resetSettings: () => void;
 }
 
 const STORAGE_KEY = 'guitarapp-settings';
+
+const DEFAULT_PRACTICE_VISIBILITY: PracticeVisibility = {
+  transport: true,
+  song: true,
+  acordes: true,
+  tabs: true,
+  audio: true,
+  metronome: true,
+  detector: true,
+  autoscroll: true,
+  voice: true,
+  tuner: true,
+};
+
 const DEFAULT_SETTINGS: SettingsState = {
+  interfaceMode: 'auto',
   theme: 'dark',
   fontFamily: 'sans',
   lyricsFontSize: 20,
@@ -63,12 +102,29 @@ const DEFAULT_SETTINGS: SettingsState = {
   playShowAutoScroll: true,
   playShowNav: true,
   compactToolbar: true,
+  practiceVisibility: DEFAULT_PRACTICE_VISIBILITY,
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function loadPracticeVisibility(parsed: unknown): PracticeVisibility {
+  const pv = (parsed ?? {}) as Partial<PracticeVisibility>;
+  return {
+    transport: pv.transport !== false,
+    song: pv.song !== false,
+    acordes: pv.acordes !== false,
+    tabs: pv.tabs !== false,
+    audio: pv.audio !== false,
+    metronome: pv.metronome !== false,
+    detector: pv.detector !== false,
+    autoscroll: pv.autoscroll !== false,
+    voice: pv.voice !== false,
+    tuner: pv.tuner !== false,
+  };
 }
 
 function loadSettings(): SettingsState {
@@ -78,45 +134,30 @@ function loadSettings(): SettingsState {
 
     const parsed = JSON.parse(stored) as Partial<SettingsState>;
     return {
+      interfaceMode: parsed.interfaceMode === 'pc' || parsed.interfaceMode === 'mobile' ? parsed.interfaceMode : 'auto',
       theme: parsed.theme === 'light' || parsed.theme === 'sepia' ? parsed.theme : 'dark',
-      fontFamily:
-        parsed.fontFamily === 'serif' || parsed.fontFamily === 'mono'
-          ? parsed.fontFamily
-          : 'sans',
-      lyricsFontSize:
-        typeof parsed.lyricsFontSize === 'number'
-          ? clamp(parsed.lyricsFontSize, 12, 180)
-          : DEFAULT_SETTINGS.lyricsFontSize,
-      tabsFontSize:
-        typeof parsed.tabsFontSize === 'number'
-          ? clamp(parsed.tabsFontSize, 10, 48)
-          : DEFAULT_SETTINGS.tabsFontSize,
+      fontFamily: parsed.fontFamily === 'serif' || parsed.fontFamily === 'mono' ? parsed.fontFamily : 'sans',
+      lyricsFontSize: typeof parsed.lyricsFontSize === 'number'
+        ? clamp(parsed.lyricsFontSize, 12, 180) : DEFAULT_SETTINGS.lyricsFontSize,
+      tabsFontSize: typeof parsed.tabsFontSize === 'number'
+        ? clamp(parsed.tabsFontSize, 10, 48) : DEFAULT_SETTINGS.tabsFontSize,
       showTabs: typeof parsed.showTabs === 'boolean' ? parsed.showTabs : true,
-      lineHeight:
-        typeof parsed.lineHeight === 'number'
-          ? clamp(parsed.lineHeight, 0.5, 2.5)
-          : DEFAULT_SETTINGS.lineHeight,
-      blockSpacing:
-        typeof parsed.blockSpacing === 'number'
-          ? clamp(parsed.blockSpacing, -1, 3)
-          : DEFAULT_SETTINGS.blockSpacing,
-      chordGap:
-        typeof parsed.chordGap === 'number'
-          ? clamp(parsed.chordGap, -1, 1.5)
-          : DEFAULT_SETTINGS.chordGap,
-      showChordBank:
-        typeof parsed.showChordBank === 'boolean' ? parsed.showChordBank : true,
-      chordBankPosition:
-        parsed.chordBankPosition === 'top' ? 'top' : 'right',
-      playLayout:
-        parsed.playLayout === 'rows' || parsed.playLayout === 'simple'
-          ? parsed.playLayout
-          : 'columns',
+      lineHeight: typeof parsed.lineHeight === 'number'
+        ? clamp(parsed.lineHeight, 0.5, 2.5) : DEFAULT_SETTINGS.lineHeight,
+      blockSpacing: typeof parsed.blockSpacing === 'number'
+        ? clamp(parsed.blockSpacing, -1, 3) : DEFAULT_SETTINGS.blockSpacing,
+      chordGap: typeof parsed.chordGap === 'number'
+        ? clamp(parsed.chordGap, -1, 1.5) : DEFAULT_SETTINGS.chordGap,
+      showChordBank: typeof parsed.showChordBank === 'boolean' ? parsed.showChordBank : true,
+      chordBankPosition: parsed.chordBankPosition === 'top' ? 'top' : 'right',
+      playLayout: parsed.playLayout === 'rows' || parsed.playLayout === 'simple'
+        ? parsed.playLayout : 'columns',
       playShowSpectrum: typeof parsed.playShowSpectrum === 'boolean' ? parsed.playShowSpectrum : true,
       playShowMetronome: typeof parsed.playShowMetronome === 'boolean' ? parsed.playShowMetronome : true,
       playShowAutoScroll: typeof parsed.playShowAutoScroll === 'boolean' ? parsed.playShowAutoScroll : true,
       playShowNav: typeof parsed.playShowNav === 'boolean' ? parsed.playShowNav : true,
       compactToolbar: typeof parsed.compactToolbar === 'boolean' ? parsed.compactToolbar : true,
+      practiceVisibility: loadPracticeVisibility(parsed.practiceVisibility),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -179,41 +220,35 @@ export function SettingsProvider({ children }: PropsWithChildren) {
 
   const value = useMemo<SettingsContextValue>(() => ({
     ...settings,
-    setTheme: (theme) => setSettings((current) => ({ ...current, theme })),
-    setFontFamily: (fontFamily) => setSettings((current) => ({ ...current, fontFamily })),
+    setInterfaceMode: (interfaceMode) => setSettings((c) => ({ ...c, interfaceMode })),
+    setTheme: (theme) => setSettings((c) => ({ ...c, theme })),
+    setFontFamily: (fontFamily) => setSettings((c) => ({ ...c, fontFamily })),
     setLyricsFontSize: (lyricsFontSize) =>
-      setSettings((current) => ({
-        ...current,
-        lyricsFontSize: clamp(lyricsFontSize, 12, 180),
-      })),
+      setSettings((c) => ({ ...c, lyricsFontSize: clamp(lyricsFontSize, 12, 180) })),
     setTabsFontSize: (tabsFontSize) =>
-      setSettings((current) => ({
-        ...current,
-        tabsFontSize: clamp(tabsFontSize, 10, 48),
-      })),
-    setShowTabs: (showTabs) => setSettings((current) => ({ ...current, showTabs })),
+      setSettings((c) => ({ ...c, tabsFontSize: clamp(tabsFontSize, 10, 48) })),
+    setShowTabs: (showTabs) => setSettings((c) => ({ ...c, showTabs })),
     setLineHeight: (lineHeight) =>
-      setSettings((current) => ({ ...current, lineHeight: clamp(lineHeight, 0.5, 2.5) })),
+      setSettings((c) => ({ ...c, lineHeight: clamp(lineHeight, 0.5, 2.5) })),
     setBlockSpacing: (blockSpacing) =>
-      setSettings((current) => ({ ...current, blockSpacing: clamp(blockSpacing, -1, 3) })),
+      setSettings((c) => ({ ...c, blockSpacing: clamp(blockSpacing, -1, 3) })),
     setChordGap: (chordGap) =>
-      setSettings((current) => ({ ...current, chordGap: clamp(chordGap, -1, 1.5) })),
-    setShowChordBank: (showChordBank) =>
-      setSettings((current) => ({ ...current, showChordBank })),
-    setChordBankPosition: (chordBankPosition) =>
-      setSettings((current) => ({ ...current, chordBankPosition })),
-    setPlayLayout: (playLayout) =>
-      setSettings((current) => ({ ...current, playLayout })),
-    setPlayShowSpectrum: (playShowSpectrum) =>
-      setSettings((current) => ({ ...current, playShowSpectrum })),
-    setPlayShowMetronome: (playShowMetronome) =>
-      setSettings((current) => ({ ...current, playShowMetronome })),
-    setPlayShowAutoScroll: (playShowAutoScroll) =>
-      setSettings((current) => ({ ...current, playShowAutoScroll })),
-    setPlayShowNav: (playShowNav) =>
-      setSettings((current) => ({ ...current, playShowNav })),
-    setCompactToolbar: (compactToolbar) =>
-      setSettings((current) => ({ ...current, compactToolbar })),
+      setSettings((c) => ({ ...c, chordGap: clamp(chordGap, -1, 1.5) })),
+    setShowChordBank: (showChordBank) => setSettings((c) => ({ ...c, showChordBank })),
+    setChordBankPosition: (chordBankPosition) => setSettings((c) => ({ ...c, chordBankPosition })),
+    setPlayLayout: (playLayout) => setSettings((c) => ({ ...c, playLayout })),
+    setPlayShowSpectrum: (playShowSpectrum) => setSettings((c) => ({ ...c, playShowSpectrum })),
+    setPlayShowMetronome: (playShowMetronome) => setSettings((c) => ({ ...c, playShowMetronome })),
+    setPlayShowAutoScroll: (playShowAutoScroll) => setSettings((c) => ({ ...c, playShowAutoScroll })),
+    setPlayShowNav: (playShowNav) => setSettings((c) => ({ ...c, playShowNav })),
+    setCompactToolbar: (compactToolbar) => setSettings((c) => ({ ...c, compactToolbar })),
+    setPracticeVisibility: (practiceVisibility) =>
+      setSettings((c) => ({ ...c, practiceVisibility })),
+    setPracticeWindow: (id, visible) =>
+      setSettings((c) => ({
+        ...c,
+        practiceVisibility: { ...c.practiceVisibility, [id]: visible },
+      })),
     resetSettings: () => setSettings(DEFAULT_SETTINGS),
   }), [settings]);
 

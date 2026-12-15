@@ -1,41 +1,41 @@
-import type { ReactNode } from 'react';
+// Descripción: "Componente de botón de icono con tooltip para GuitarAPP"
+// Mejoras recientes: 1.2.0
+// Ubicación: src/components/IconButton.tsx
+// ============================================================================
+// Mejoras pendientes:
+// ============================================================================
+// GuitarAPP · IconButton
+// Ubicación: src/components/IconButton.tsx
+// Muestra SOLO el icono por defecto. El texto (tooltip) aparece al pasar el
+// ratón o al enfocar (CSS :hover / :focus-visible sobre ::after).
+// ============================================================================
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-interface IconButtonProps {
+interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   icon: ReactNode;
   tooltip: string;
-  onClick: () => void;
-  variant?: 'default' | 'active' | 'danger';
-  disabled?: boolean;
   pressed?: boolean;
-  className?: string;
-  type?: 'button' | 'submit' | 'reset';
+  variant?: 'default' | 'active';
 }
 
 export function IconButton({
   icon,
   tooltip,
-  onClick,
+  pressed = false,
   variant = 'default',
-  disabled = false,
-  pressed,
   className = '',
-  type = 'button',
+  ...rest
 }: IconButtonProps) {
   return (
-    <span className="icon-button-group group relative inline-flex">
-      <button
-        type={type}
-        className={`icon-button icon-button-${variant}${className ? ` ${className}` : ''}`}
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={tooltip}
-        aria-pressed={pressed}
-      >
-        {icon}
-      </button>
-      <span className="icon-button-tooltip" role="tooltip">
-        {tooltip}
-      </span>
-    </span>
+    <button
+      type="button"
+      className={`icon-button ${variant === 'active' ? 'icon-button-active' : ''} ${className}`.trim()}
+      title={tooltip}
+      aria-label={tooltip}
+      aria-pressed={pressed}
+      {...rest}
+    >
+      <span className="icon-button-icon" aria-hidden="true">{icon}</span>
+    </button>
   );
 }
