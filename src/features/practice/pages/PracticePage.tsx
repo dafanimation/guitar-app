@@ -272,6 +272,7 @@ export function PracticePage() {
   const [karaokeMode, setKaraokeMode] = useState(false);
   const [sungWords, setSungWords] = useState<string[]>([]);
   const karaokeCandidateRef = useRef(0);
+  const tapTimesRef = useRef<number[]>([]);
 
   const [zOrder, setZOrder] = useState<ZOrderState>(loadZOrder);
   const zCounterRef = useRef(Math.max(...Object.values(loadZOrder()), WINDOW_IDS.length) + 1);
@@ -496,7 +497,22 @@ export function PracticePage() {
     restart();
     window.setTimeout(() => handlePlayRef.current(), 60);
   }, [restart]);
-
+  const handleTapTempo = useCallback(() => {
+    const now = performance.now();
+    const taps = tapTimesRef.current;
+    // Si pasa más de 2 s desde el último tap, reiniciar la secuencia
+    if (taps.length > 0 && now - taps[taps.length - 1] > 2000) taps.length = 0;
+    taps.push(now);
+    if (taps.length > 1) {
+      const recent = taps.slice(-5);
+      const intervals = recent.slice(1).map((time, index) => time - recent[index]);
+      const average = intervals.reduce((sum, interval) => sum + interval, 0) / intervals.length;
+      if (average > 250 && average < 1500) {
+        setBpm(Math.round(60000 / average));
+      }
+    }
+    if (taps.length > 5) tapTimesRef.current = taps.slice(-5);
+  }, []);
   const navigateSong = useCallback((direction: 1 | -1) => {
     const pool = activeSetlist
       ? activeSetlist.songIds.filter((id) => songs.some((s) => s.id === id))
@@ -901,6 +917,13 @@ export function PracticePage() {
               </label>
               <button type="button" className={metronomePlaying ? 'practice-primary' : ''} onClick={() => setMetronomePlaying((p) => !p)}>
                 {metronomePlaying ? 'Ⅱ Pausar' : '▶ Iniciar'}
+              </button>
+              <button
+                type="button"
+                onClick={handleTapTempo}
+                title="Tap tempo · pulsa al ritmo (4+ veces)"
+              >
+                Tap
               </button>
               <button type="button" onClick={() => setMetronomeMuted((m) => !m)} title="Silenciar">
                 {metronomeMuted ? '🔇' : '🔊'}
