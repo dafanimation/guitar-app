@@ -4,6 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
 import { db, type GuitarDatabase } from '@/lib/db';
 import { SettingsProvider } from '@/features/settings/SettingsContext';
+import { AuthProvider } from '@/features/auth/AuthContext';
+import { SyncProvider } from '@/features/sync/SyncContext';
 
 interface AppContextValue {
   supabase: SupabaseClient;
@@ -14,9 +16,13 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProviders({ children }: PropsWithChildren) {
   return (
-    <SettingsProvider>
-      <AppContext.Provider value={{ supabase, db }}>{children}</AppContext.Provider>
-    </SettingsProvider>
+    <AuthProvider>
+      <SyncProvider>
+        <SettingsProvider>
+          <AppContext.Provider value={{ supabase, db }}>{children}</AppContext.Provider>
+        </SettingsProvider>
+      </SyncProvider>
+    </AuthProvider>
   );
 }
 

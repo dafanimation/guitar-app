@@ -5,6 +5,7 @@ import {
   type ChordBankPosition,
   type FontFamily,
   type Theme,
+  type PlayLayout,
 } from '@/features/settings/SettingsContext';
 
 export function SettingsFloatingMenu() {
@@ -15,18 +16,34 @@ export function SettingsFloatingMenu() {
     fontFamily,
     lyricsFontSize,
     tabsFontSize,
-    showTabs,
     lineHeight,
+    showTabs,
+    blockSpacing,
+    chordGap,
     showChordBank,
     chordBankPosition,
+    playLayout,
+    playShowSpectrum,
+    playShowMetronome,
+    playShowAutoScroll,
+    playShowNav,
+    compactToolbar,
     setTheme,
     setFontFamily,
     setLyricsFontSize,
     setTabsFontSize,
-    setShowTabs,
     setLineHeight,
+    setShowTabs,
+    setBlockSpacing,
+    setChordGap,
     setShowChordBank,
     setChordBankPosition,
+    setPlayLayout,
+    setPlayShowSpectrum,
+    setPlayShowMetronome,
+    setPlayShowAutoScroll,
+    setPlayShowNav,
+    setCompactToolbar,
     resetSettings,
   } = useSettings();
 
@@ -70,7 +87,7 @@ export function SettingsFloatingMenu() {
       {open && (
         <div className="settings-overlay" role="presentation" onMouseDown={() => setOpen(false)}>
           <aside
-            className="settings-drawer"
+            className="settings-drawer max-h-screen overflow-y-auto pb-24"
             role="dialog"
             aria-modal="true"
             aria-label="Configuración de lectura"
@@ -109,6 +126,7 @@ export function SettingsFloatingMenu() {
               </div>
             </fieldset>
 
+            <div className="settings-section-title">Tipografía y espaciado</div>
             <label className="settings-field">
               <span>Tipografía</span>
               <select
@@ -126,7 +144,8 @@ export function SettingsFloatingMenu() {
               <input
                 type="range"
                 min={12}
-                max={64}
+                max={180}
+                step={1}
                 value={lyricsFontSize}
                 onChange={(event) => setLyricsFontSize(Number(event.target.value))}
               />
@@ -137,9 +156,22 @@ export function SettingsFloatingMenu() {
               <input
                 type="range"
                 min={10}
-                max={32}
+                max={48}
+                step={1}
                 value={tabsFontSize}
                 onChange={(event) => setTabsFontSize(Number(event.target.value))}
+              />
+            </label>
+
+            <label className="settings-field">
+              <span>Interlineado interno <strong>{lineHeight.toFixed(2)}</strong></span>
+              <input
+                type="range"
+                min={0.5}
+                max={2.5}
+                step={0.05}
+                value={lineHeight}
+                onChange={(event) => setLineHeight(Number(event.target.value))}
               />
             </label>
 
@@ -156,17 +188,30 @@ export function SettingsFloatingMenu() {
             <p className="settings-tabs-note">Las canciones sin tablaturas ocultarán esta columna automáticamente.</p>
 
             <label className="settings-field">
-              <span>Interlineado <strong>{lineHeight.toFixed(1)}</strong></span>
+              <span>Espaciado entre bloques <strong>{blockSpacing.toFixed(1)}</strong></span>
               <input
                 type="range"
-                min={1.2}
-                max={2.5}
-                step={0.1}
-                value={lineHeight}
-                onChange={(event) => setLineHeight(Number(event.target.value))}
+                min={-1}
+                max={3}
+                step={0.05}
+                value={blockSpacing}
+                onChange={(event) => setBlockSpacing(Number(event.target.value))}
               />
             </label>
 
+            <label className="settings-field">
+              <span>Espacio acorde-letra <strong>{chordGap.toFixed(1)}</strong></span>
+              <input
+                type="range"
+                min={-1}
+                max={1.5}
+                step={0.05}
+                value={chordGap}
+                onChange={(event) => setChordGap(Number(event.target.value))}
+              />
+            </label>
+
+            <div className="settings-section-title">Ventanas flotantes / Banco de acordes</div>
             <label className="settings-field settings-switch-row">
               <span>Mostrar banco de acordes</span>
               <input
@@ -187,6 +232,23 @@ export function SettingsFloatingMenu() {
                 <option value="top">Arriba</option>
               </select>
             </label>
+
+            <fieldset className="settings-group">
+              <legend>Ventana Modo Play</legend>
+              <label className="settings-field">
+                <span>Disposición</span>
+                <select value={playLayout} onChange={(event) => setPlayLayout(event.target.value as PlayLayout)}>
+                  <option value="columns">Columnas</option>
+                  <option value="rows">Filas</option>
+                  <option value="simple">Modo simple</option>
+                </select>
+              </label>
+              <label className="settings-field settings-switch-row"><span>Espectro</span><input type="checkbox" checked={playShowSpectrum} onChange={(event) => setPlayShowSpectrum(event.target.checked)} role="switch" /></label>
+              <label className="settings-field settings-switch-row"><span>Metrónomo</span><input type="checkbox" checked={playShowMetronome} onChange={(event) => setPlayShowMetronome(event.target.checked)} role="switch" /></label>
+              <label className="settings-field settings-switch-row"><span>Auto-scroll</span><input type="checkbox" checked={playShowAutoScroll} onChange={(event) => setPlayShowAutoScroll(event.target.checked)} role="switch" /></label>
+              <label className="settings-field settings-switch-row"><span>Navegación de línea</span><input type="checkbox" checked={playShowNav} onChange={(event) => setPlayShowNav(event.target.checked)} role="switch" /></label>
+              <label className="settings-field settings-switch-row"><span>Barra compacta con iconos</span><input type="checkbox" checked={compactToolbar} onChange={(event) => setCompactToolbar(event.target.checked)} role="switch" /></label>
+            </fieldset>
 
             <button type="button" className="settings-reset" onClick={resetSettings}>
               Restablecer valores por defecto

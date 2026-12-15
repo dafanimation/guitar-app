@@ -118,8 +118,8 @@ export function useSongSync(
           : false;
         const triadOrRootMatch = detectedNotesMatchChord(detectedNotes, chord);
 
-        if (rootPresent) return confidence >= 0.4;
-        if (triadOrRootMatch) return confidence >= 0.4;
+        if (rootPresent) return confidence >= 0.30;
+        if (triadOrRootMatch) return confidence >= 0.30;
         return confidence >= 0.6 && directMatch;
       };
 

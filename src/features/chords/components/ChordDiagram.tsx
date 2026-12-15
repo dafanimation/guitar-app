@@ -38,7 +38,7 @@ export function ChordDiagram({ name, variantId, highlighted = false }: ChordDiag
   return (
     <div className={`chord-diagram${highlighted ? ' highlighted' : ''}`}>
       <strong className="chord-diagram-name">{entry.name}</strong>
-      <svg viewBox="0 0 156 150" role="img" aria-label={`Diagrama del acorde ${entry.name}`}>
+      <svg width="100%" height="auto" viewBox="0 0 156 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Diagrama del acorde ${entry.name}`}>
         {[0, 1, 2, 3, 4, 5].map((stringIndex) => {
           const x = left + (stringIndex * (right - left)) / 5;
           return <line key={`string-${stringIndex}`} x1={x} y1={top} x2={x} y2={bottom} className="chord-string" />;

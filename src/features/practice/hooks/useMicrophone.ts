@@ -47,10 +47,29 @@ export function useMicrophone(): UseMicrophoneResult {
       const context = new AudioContext();
       await context.resume();
       const source = context.createMediaStreamSource(nextStream);
+
+      const highPass = context.createBiquadFilter();
+      highPass.type = 'highpass';
+      highPass.frequency.value = 80;
+      highPass.Q.value = 0.7;
+
+      const bandpass = context.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.value = 540;
+      bandpass.Q.value = 0.67;
+
+      const lowPass = context.createBiquadFilter();
+      lowPass.type = 'lowpass';
+      lowPass.frequency.value = 1000;
+      lowPass.Q.value = 0.7;
+
       const nextAnalyser = context.createAnalyser();
       nextAnalyser.fftSize = 2048;
       nextAnalyser.smoothingTimeConstant = 0.82;
-      source.connect(nextAnalyser);
+      source.connect(highPass);
+      highPass.connect(bandpass);
+      bandpass.connect(lowPass);
+      lowPass.connect(nextAnalyser);
 
       contextRef.current = context;
       streamRef.current = nextStream;

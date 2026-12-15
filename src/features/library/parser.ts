@@ -82,11 +82,11 @@ function isChordLine(line: string): boolean {
   return residue.length === 0;
 }
 
-function makeId(prefix: string): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return `${prefix}-${crypto.randomUUID()}`;
+function makeId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
   }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  throw new Error('El navegador no soporta generación segura de UUID.');
 }
 
 export function parseSongFile(fileContent: string, fileName: string): Song {
@@ -186,7 +186,7 @@ export function parseSongFile(fileContent: string, fileName: string): Song {
   }
 
   return {
-    id: makeId('song'),
+    id: makeId(),
     title,
     artist,
     key,
@@ -196,7 +196,7 @@ export function parseSongFile(fileContent: string, fileName: string): Song {
     sections,
     updatedAt: Date.now(),
     deviceId: 'local-device',
-    syncState: 'local',
+    syncState: 'dirty',
   };
 }
 

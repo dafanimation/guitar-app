@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 interface MetronomeProps {
   bpm: number;
   isPlaying: boolean;
+  muted?: boolean;
 }
 
-export function Metronome({ bpm, isPlaying }: MetronomeProps) {
+export function Metronome({ bpm, isPlaying, muted = false }: MetronomeProps) {
   const [beat, setBeat] = useState(0);
   const contextRef = useRef<AudioContext | null>(null);
 
@@ -26,6 +27,8 @@ export function Metronome({ bpm, isPlaying }: MetronomeProps) {
     const safeBpm = Math.min(240, Math.max(40, bpm));
 
     const scheduleClick = (firstBeat: boolean) => {
+      if (muted) return;
+
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.frequency.value = firstBeat ? 1200 : 760;
@@ -48,7 +51,7 @@ export function Metronome({ bpm, isPlaying }: MetronomeProps) {
         const firstBeat = scheduledBeat === 0;
 
         window.setTimeout(() => {
-          if (context.state === 'running') scheduleClick(firstBeat);
+          if (context.state === 'running' && !muted) scheduleClick(firstBeat);
           setBeat(scheduledBeat + 1);
         }, delay);
 
@@ -65,7 +68,7 @@ export function Metronome({ bpm, isPlaying }: MetronomeProps) {
       window.clearTimeout(timeoutId);
       setBeat(0);
     };
-  }, [bpm, isPlaying]);
+  }, [bpm, isPlaying, muted]);
 
   useEffect(() => () => {
     if (contextRef.current) void contextRef.current.close();

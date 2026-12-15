@@ -40,6 +40,49 @@ VITE_SUPABASE_ANON_KEY=tu-clave-anon
 
 Reinicia el servidor después de cambiar las variables de entorno.
 
+## Configuración de autenticación con Supabase
+
+Cuando `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` están configuradas, GuitarAPP habilita autenticación de correo y contraseña:
+
+1. Abre **Authentication > Providers** en Supabase y habilita **Email**.
+2. Configura las URLs permitidas en **Authentication > URL Configuration**:
+   - URL local: `http://localhost:5173/auth/reset`
+   - URL de producción: sustituye el origen por tu dominio.
+3. Reinicia el servidor después de actualizar las variables de entorno.
+
+La aplicación permite registro, inicio de sesión, cierre de sesión y restablecimiento de contraseña. Si se usa confirmación por correo, el usuario deberá validar su cuenta antes de iniciar sesión.
+
+## Esquema de sincronización en Supabase
+
+Crea la tabla `songs` y habilita RLS:
+
+```sql
+create table if not exists public.songs (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null default '',
+  artist text not null default '',
+  key text not null default '',
+  "transposeOffset" integer not null default 0,
+  capo integer not null default 0,
+  bpm integer,
+  "chordVariants" jsonb not null default '[]'::jsonb,
+  sections jsonb not null default '[]'::jsonb,
+  "updatedAt" bigint not null default 0,
+  "deviceId" text not null default 'remote'
+);
+
+alter table public.songs enable row level security;
+
+create policy "Users manage own songs"
+on public.songs
+for all
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+```
+
+Todas las operaciones respetan RLS. Si aparece un error de permisos, verifica que la tabla tenga las políticas anteriores y que el usuario haya iniciado sesión.
+
 ## Guía rápida de uso
 
 ### Importar canciones

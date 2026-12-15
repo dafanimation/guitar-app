@@ -28,8 +28,8 @@ export class GuitarDatabase extends Dexie {
 
   constructor() {
     super('GuitarAPP');
-    this.version(1).stores({
-      songs: 'id, title, artist, updatedAt, syncState',
+    this.version(2).stores({
+      songs: 'id, title, artist, bpm, updatedAt, syncState',
       folders: 'id, name, parentId, updatedAt, syncState',
       settings: 'id, updatedAt, syncState',
     });

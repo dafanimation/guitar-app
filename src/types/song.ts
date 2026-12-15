@@ -8,7 +8,7 @@ export type SectionType =
   | 'interlude'
   | 'custom';
 
-export type SyncState = 'local' | 'pending' | 'dirty' | 'synced';
+export type SyncState = 'local' | 'pending' | 'dirty' | 'deleted' | 'synced';
 
 export interface ChordPosition {
   chord: string;
@@ -50,6 +50,7 @@ export interface Song {
   key: string;
   transposeOffset: number;
   capo: number;
+  bpm?: number;
   chordVariants: ChordVariant[];
   sections: Section[];
   updatedAt: number;

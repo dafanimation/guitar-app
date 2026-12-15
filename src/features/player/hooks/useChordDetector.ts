@@ -118,9 +118,14 @@ export function useChordDetector(analyser: AnalyserNode | null, enabled: boolean
         ? Math.max(0, Math.min(1, bestScore * 0.72 + separation * 0.28))
         : 0;
 
-      setEnergy(normalizedEnergy);
-      setChroma([...smoothedChroma]);
-      if (normalizedEnergy > 0.025 && dominantNotes >= 2 && detectionConfidence >= 0.42) {
+      const parsedRoot = bestChord.match(/^([A-G](?:#)?)/)?.[1] ?? '';
+      const rootIndex = parsedRoot ? NOTE_NAMES.indexOf(parsedRoot) : -1;
+      const rootEnergy = rootIndex >= 0 ? smoothedChroma[rootIndex] : 0;
+      const averageChroma = smoothedChroma.reduce((sum, value) => sum + value, 0) / 12;
+      const rootAboveAverage = rootEnergy > averageChroma;
+      const minimumConfidence = rootAboveAverage ? 0.25 : 0.42;
+
+      if (normalizedEnergy > 0.025 && dominantNotes >= 1 && detectionConfidence >= minimumConfidence) {
         setDetectedChord(bestChord);
         setConfidence(detectionConfidence);
       } else {

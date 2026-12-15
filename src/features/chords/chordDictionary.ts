@@ -33,6 +33,9 @@ export const CHORD_DICTIONARY: Record<string, ChordEntry> = {
     { id: 'open', frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0] },
     { id: 'barre', frets: [0, 0, 2, 4, 5, 4], fingers: [0, 0, 1, 2, 4, 3], baseFret: 5 },
   ] },
+  Em6: { name: 'Em6', variations: [
+    { id: 'open', frets: [0, 2, 2, 0, 2, 0], fingers: [0, 2, 3, 0, 1, 0] },
+  ] },
   F: { name: 'F', variations: [
     { id: 'open', frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1] },
   ] },
