@@ -1,25 +1,17 @@
 // ============================================================================
-// GuitarAPP · Ventana de afinador (autónoma: activa el micrófono)
+// GuitarAPP · Ventana de afinador (autónoma + selector de afinación)
 // Ubicación: src/features/tuner/components/TunerWindow.tsx
-// v2.1.0
+// v2.2.0
 // Cambios:
-//   · Acepta isCapturing/error/onStart/onStop → botón "Activar micrófono"
-//     dentro del propio afinador. Ya no depende de Audio y grabación.
-//   · Luz verde "Escuchando" pulsante + pausa local del detector.
-//   · Botones de referencia sonora EADGBE.
+//   · Selector de afinación desde SettingsContext (persistido).
+//   · Cuerdas y tonos de referencia leídos de `tunings.ts`.
+//   · Leyenda con la descripción de la afinación activa.
 // ============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePitchDetector } from '@/features/tuner/hooks/usePitchDetector';
 import { TunerDisplay } from '@/features/tuner/components/TunerDisplay';
-
-const GUITAR_STRINGS = [
-  { label: 'E2', freq: 82.41 },
-  { label: 'A2', freq: 110.00 },
-  { label: 'D3', freq: 146.83 },
-  { label: 'G3', freq: 196.00 },
-  { label: 'B3', freq: 246.94 },
-  { label: 'E4', freq: 329.63 },
-];
+import { useSettings } from '@/features/settings/SettingsContext';
+import { TUNINGS, TUNING_ORDER, getTuning, type TunerId } from '@/features/tuner/tunings';
 
 interface TunerWindowProps {
   analyser: AnalyserNode | null;
@@ -30,12 +22,14 @@ interface TunerWindowProps {
 }
 
 export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: TunerWindowProps) {
+  const { tunerTuning, setTunerTuning } = useSettings();
+  const tuning = getTuning(tunerTuning);
+
   const [paused, setPaused] = useState(false);
   const detection = usePitchDetector(analyser, isCapturing && !paused);
   const contextRef = useRef<AudioContext | null>(null);
   const [playingNote, setPlayingNote] = useState<string | null>(null);
 
-  // Al detener el micrófono, quitamos la pausa local.
   useEffect(() => {
     if (!isCapturing) setPaused(false);
   }, [isCapturing]);
@@ -64,6 +58,23 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
 
   return (
     <div className="tuner-window">
+
+      {/* Selector de afinación */}
+      <div className="tuner-tuning-row">
+        <label>
+          <span>Afinación</span>
+          <select
+            value={tunerTuning}
+            onChange={(event) => setTunerTuning(event.target.value as TunerId)}
+          >
+            {TUNING_ORDER.map((id) => (
+              <option key={id} value={id}>{TUNINGS[id].label}</option>
+            ))}
+          </select>
+        </label>
+        <p className="tuner-tuning-desc">{tuning.description}</p>
+      </div>
+
       <div className="tuner-toolbar">
         {!isCapturing ? (
           <button type="button" className="practice-primary" onClick={onStart}>
@@ -92,17 +103,18 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
 
       {error && <p className="practice-error">{error}</p>}
 
-      <TunerDisplay detection={detection} />
+      <TunerDisplay detection={detection} tuning={tuning} />
 
       <div className="tuner-reference">
         <span>Tono de referencia</span>
         <div className="tuner-reference-buttons">
-          {GUITAR_STRINGS.map((s) => (
+          {tuning.strings.map((s) => (
             <button
-              key={s.label}
+              key={`${s.midi}-${s.label}`}
               type="button"
               className={playingNote === s.label ? 'active' : ''}
               onClick={() => playReference(s.label, s.freq)}
+              title={`${s.position} cuerda · ${s.freq.toFixed(2)} Hz`}
             >
               {s.label}
             </button>

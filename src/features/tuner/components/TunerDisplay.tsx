@@ -1,30 +1,17 @@
 // ============================================================================
 // GuitarAPP · Display del afinador (aguja SVG + nota + cents + cuerdas)
 // Ubicación: src/features/tuner/components/TunerDisplay.tsx
+// v2.0.0 — las cuerdas provienen de la afinación activa (`tuning.strings`).
 // ============================================================================
 import type { PitchDetection } from '@/features/tuner/hooks/usePitchDetector';
-
-interface GuitarString {
-  label: string;
-  midi: number;
-  freq: number;
-  position: string;
-}
-
-const GUITAR_STRINGS: GuitarString[] = [
-  { label: 'E2', midi: 40, freq: 82.41,  position: '6ª' },
-  { label: 'A2', midi: 45, freq: 110.00, position: '5ª' },
-  { label: 'D3', midi: 50, freq: 146.83, position: '4ª' },
-  { label: 'G3', midi: 55, freq: 196.00, position: '3ª' },
-  { label: 'B3', midi: 59, freq: 246.94, position: '2ª' },
-  { label: 'E4', midi: 64, freq: 329.63, position: '1ª' },
-];
+import type { TunerTuning } from '@/features/tuner/tunings';
 
 interface TunerDisplayProps {
   detection: PitchDetection;
+  tuning: TunerTuning;
 }
 
-export function TunerDisplay({ detection }: TunerDisplayProps) {
+export function TunerDisplay({ detection, tuning }: TunerDisplayProps) {
   const cents = detection.cents;
   const isInTune = cents !== null && Math.abs(cents) <= 5;
   const isClose = cents !== null && Math.abs(cents) <= 15;
@@ -32,7 +19,7 @@ export function TunerDisplay({ detection }: TunerDisplayProps) {
     ? Math.max(-45, Math.min(45, (cents / 50) * 45))
     : 0;
   const activeString = detection.noteIndex !== null
-    ? GUITAR_STRINGS.find((s) => s.midi === detection.noteIndex) ?? null
+    ? tuning.strings.find((s) => s.midi === detection.noteIndex) ?? null
     : null;
 
   const needleRad = (needleAngle * Math.PI) / 180;
@@ -83,9 +70,9 @@ export function TunerDisplay({ detection }: TunerDisplayProps) {
       </div>
 
       <div className="tuner-strings">
-        {GUITAR_STRINGS.map((s) => (
+        {tuning.strings.map((s) => (
           <span
-            key={s.midi}
+            key={`${s.midi}-${s.label}`}
             className={activeString?.midi === s.midi ? 'active' : ''}
             title={`${s.position} cuerda · ${s.label}`}
           >

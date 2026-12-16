@@ -1,5 +1,7 @@
 /** Persisted user preferences: theme, typography, Ensayo windows visibility. */
 import { createContext, type PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
+import type { TunerId } from '@/features/tuner/tunings';
+
 
 export type Theme = 'dark' | 'light' | 'sepia';
 export type FontFamily = 'sans' | 'serif' | 'mono';
@@ -42,6 +44,8 @@ export interface SettingsState {
   playShowNav: boolean;
   compactToolbar: boolean;
   practiceVisibility: PracticeVisibility;
+  /** Afinación activa del afinador. */
+  tunerTuning: TunerId;
 }
 
 interface SettingsContextValue extends SettingsState {
@@ -66,6 +70,8 @@ interface SettingsContextValue extends SettingsState {
   setPracticeVisibility: (v: PracticeVisibility) => void;
   /** Activa/desactiva una sola ventana de Ensayo. */
   setPracticeWindow: (id: PracticeWindowId, visible: boolean) => void;
+  /** Cambia la afinación del afinador. */
+  setTunerTuning: (tuning: TunerId) => void;
   resetSettings: () => void;
 }
 
@@ -103,6 +109,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   playShowNav: true,
   compactToolbar: true,
   practiceVisibility: DEFAULT_PRACTICE_VISIBILITY,
+  tunerTuning: 'standard',
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -158,6 +165,12 @@ function loadSettings(): SettingsState {
       playShowNav: typeof parsed.playShowNav === 'boolean' ? parsed.playShowNav : true,
       compactToolbar: typeof parsed.compactToolbar === 'boolean' ? parsed.compactToolbar : true,
       practiceVisibility: loadPracticeVisibility(parsed.practiceVisibility),
+      tunerTuning: (() => {
+        const t = parsed.tunerTuning;
+        return t === 'dropD' || t === 'halfStep' || t === 'openG'
+          ? (t as TunerId)
+          : 'standard';
+      })(),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -249,6 +262,8 @@ export function SettingsProvider({ children }: PropsWithChildren) {
         ...c,
         practiceVisibility: { ...c.practiceVisibility, [id]: visible },
       })),
+      setTunerTuning: (tunerTuning) =>
+        setSettings((c) => ({ ...c, tunerTuning })),
     resetSettings: () => setSettings(DEFAULT_SETTINGS),
   }), [settings]);
 
