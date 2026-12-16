@@ -201,6 +201,8 @@ export function parseSongFile(fileContent: string, fileName: string): Song {
     transposeOffset: 0,
     capo: 0,
     chordVariants: [],
+    folderId: null,
+    tags: [],
     sections,
     updatedAt: Date.now(),
     deviceId: 'local-device',

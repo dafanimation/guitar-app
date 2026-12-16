@@ -1,37 +1,26 @@
-/** Dexie database definition for the local-first GuitarAPP data model. */
-import Dexie, { type EntityTable } from 'dexie';
-import type { Song, SyncState } from '@/types/song';
-
-export type { SyncState } from '@/types/song';
-
-export interface Folder {
-  id: string;
-  name: string;
-  parentId?: string;
-  updatedAt: number;
-  deviceId: string;
-  syncState: SyncState;
-}
-
-export interface Setting {
-  id: string;
-  value: unknown;
-  updatedAt: number;
-  deviceId: string;
-  syncState: SyncState;
-}
+import Dexie, { type Table } from 'dexie';
+import type { Folder, Song } from '@/types/song';
 
 export class GuitarDatabase extends Dexie {
-  songs!: EntityTable<Song, 'id'>;
-  folders!: EntityTable<Folder, 'id'>;
-  settings!: EntityTable<Setting, 'id'>;
+  songs!: Table<Song, string>;
+  folders!: Table<Folder, string>;
+  settings!: Table<{ key: string; value: unknown }, string>;
 
   constructor() {
-    super('GuitarAPP');
+    super('guitarapp');
+
+    // v1 (ya existente en tu código)
+    this.version(1).stores({
+      songs: 'id, title, artist, key, updatedAt, syncState',
+      settings: 'key',
+    });
+
+    // v2: añade folders, y agrega índices folderId y *tags (multientrada).
+    // Dexie exige el esquema completo en cada versión.
     this.version(2).stores({
-      songs: 'id, title, artist, bpm, updatedAt, syncState',
-      folders: 'id, name, parentId, updatedAt, syncState',
-      settings: 'id, updatedAt, syncState',
+      songs: 'id, title, artist, key, folderId, *tags, updatedAt, syncState',
+      folders: 'id, name, order, updatedAt, syncState',
+      settings: 'key',
     });
   }
 }
