@@ -1,19 +1,23 @@
 // ============================================================================
-// GuitarAPP · Modo Ensayo v5.0.0
+// GuitarAPP · Modo Ensayo v5.1.0
 // Ubicación: src/features/practice/pages/PracticePage.tsx
 //
-// Cambios v5:
-//   · Visibilidad de ventanas viene de SettingsContext (practiceVisibility),
-//     ya no se guarda en localStorage propio. Se controla desde ⚙️ Settings.
-//   · Afinador autónomo: recibe microphone.isCapturing + onStart/onStop.
-//   · Botón ⚙️ en cabecera del overlay (dispara "open-settings").
-//   · setPracticeWindow(id, visible) para abrir/cerrar Acordes y Tabs desde
-//     la cabecera de la ventana Canción.
+// Novedades v5.1 (B2):
+//   · Auto-guardado del BPM del metrónomo en la canción (db.songs.put
+//     con syncState='dirty'). Debounce 400 ms para no spamear al arrastrar
+//     el slider o pulsar Tap repetidamente.
+//   · Captura del songId al momento del cambio (evita race si el usuario
+//     cambia de canción mientras el debounce está pendiente).
+//   · Flush del pendiente en closeOverlay, openSong, navigateSong y unmount.
+//   · openSong / navigateSong leen el BPM directamente de Dexie (no del
+//     estado songs que puede estar obsoleto).
+//   · refreshSongs() tras guardar para mantener sincronizado el listado
+//     de preview.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Rnd } from 'react-rnd';
 import { GripHorizontal } from 'lucide-react';
-import type { Song } from '@/types/song';
+import { db } from '@/lib/db';
 import { AudioLevelMeter } from '@/features/practice/components/AudioLevelMeter';
 import { AudioSpectrum } from '@/features/practice/components/AudioSpectrum';
 import { Metronome } from '@/features/practice/components/Metronome';
@@ -29,6 +33,8 @@ import { IconButton } from '@/components/IconButton';
 import { TunerWindow } from '@/features/tuner/components/TunerWindow';
 import { usePracticeSetlists, type PracticeSetlist } from '@/features/practice/hooks/usePracticeSetlists';
 import { useSettings } from '@/features/settings/SettingsContext';
+import { SetlistModal } from '@/features/practice/components/SetlistModal';
+import { useFolders } from '@/features/library/hooks/useFolders';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
@@ -50,38 +56,83 @@ const WINDOW_IDS: WindowId[] = [
 ];
 const HEADER_H = 48;
 
+// ── Layout por defecto del overlay de Ensayo ──────────────────────────
 function defaultLayout(vw: number, vh: number): LayoutState {
   const PAD = 8;
   const GAP = 8;
   const bodyH = vh - HEADER_H;
-  const col1W = Math.max(360, Math.min(560, Math.floor(vw * 0.30)));
-  const col2W = 300;
-  const col3W = 300;
+  const usableW = Math.max(0, vw - PAD * 2 - GAP * 2);
+
+  const minCol1W = 340;
+  const minCol2W = 260;
+  const minCol3W = 260;
+  const minColsW = minCol1W + minCol2W + minCol3W;
+
+  let col1W: number;
+  let col2W: number;
+  let col3W: number;
+  if (usableW >= 1000) {
+    col1W = Math.floor(usableW * 0.42);
+    col2W = Math.floor(usableW * 0.29);
+    col3W = usableW - col1W - col2W;
+  } else if (usableW >= minColsW) {
+    col1W = minCol1W;
+    col2W = minCol2W;
+    col3W = usableW - col1W - col2W;
+  } else {
+    const scale = usableW / minColsW;
+    col1W = Math.max(180, Math.floor(minCol1W * scale));
+    col2W = Math.max(160, Math.floor(minCol2W * scale));
+    col3W = Math.max(0, usableW - col1W - col2W);
+  }
 
   const x1 = PAD;
   const x2 = x1 + col1W + GAP;
   const x3 = x2 + col2W + GAP;
   const y0 = HEADER_H + PAD;
 
-  const transportH = 96;
-  const col1Avail = bodyH - PAD * 2 - transportH - GAP * 3;
-  const songH = Math.max(200, Math.floor(col1Avail * 0.55));
-  const acordesH = Math.max(160, Math.floor(col1Avail * 0.30));
-  const tabsH = Math.max(110, col1Avail - songH - acordesH);
+  const distribute = (available: number, ratios: number[], mins: number[]): number[] => {
+    const minTotal = mins.reduce((a, b) => a + b, 0);
+    if (available <= 0) return mins;
+    if (available >= minTotal) {
+      const parts = mins.map((m, i) => Math.max(m, Math.floor(available * ratios[i])));
+      const total = parts.reduce((a, b) => a + b, 0);
+      if (total > available) {
+        const s = available / total;
+        return parts.map((p) => Math.max(1, Math.floor(p * s)));
+      }
+      parts[parts.length - 1] += available - total;
+      return parts;
+    }
+    const scale = available / minTotal;
+    return mins.map((m) => Math.max(1, Math.floor(m * scale)));
+  };
+
+  const transportH = 90;
+  const col1Avail = Math.max(0, bodyH - PAD * 2 - transportH - GAP * 3);
+  const [songH, acordesH, tabsH] = distribute(
+    col1Avail,
+    [0.55, 0.30, 0.15],
+    [180, 140, 100],
+  );
   const acordesY = y0 + transportH + GAP + songH + GAP;
   const tabsY = acordesY + acordesH + GAP;
 
-  const col2Avail = bodyH - PAD * 2 - GAP * 2;
-  const audioH = Math.max(200, Math.floor(col2Avail * 0.40));
-  const metronomeH = Math.max(160, Math.floor(col2Avail * 0.30));
-  const detectorH = Math.max(160, col2Avail - audioH - metronomeH);
+  const col2Avail = Math.max(0, bodyH - PAD * 2 - GAP * 2);
+  const [audioH, metronomeH, detectorH] = distribute(
+    col2Avail,
+    [0.42, 0.30, 0.28],
+    [180, 150, 150],
+  );
   const metronomeY = y0 + audioH + GAP;
   const detectorY = metronomeY + metronomeH + GAP;
 
-  const col3Avail = bodyH - PAD * 2 - GAP * 2;
-  const autoscrollH = Math.max(150, Math.floor(col3Avail * 0.25));
-  const voiceH = Math.max(180, Math.floor(col3Avail * 0.40));
-  const tunerH = Math.max(180, col3Avail - autoscrollH - voiceH);
+  const col3Avail = Math.max(0, bodyH - PAD * 2 - GAP * 2);
+  const [autoscrollH, voiceH, tunerH] = distribute(
+    col3Avail,
+    [0.28, 0.32, 0.40],
+    [140, 150, 180],
+  );
   const voiceY = y0 + autoscrollH + GAP;
   const tunerY = voiceY + voiceH + GAP;
 
@@ -188,71 +239,16 @@ function PracticeWindow({
   );
 }
 
-function SetlistModal({
-  songs, initial, onClose, onSave,
-}: {
-  songs: Song[];
-  initial?: PracticeSetlist;
-  onClose: () => void;
-  onSave: (name: string, songIds: string[]) => void;
-}) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(initial?.songIds ?? []));
-
-  const toggle = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
-
-  return (
-    <div className="paste-modal-overlay" onClick={onClose}>
-      <div className="paste-modal" onClick={(e) => e.stopPropagation()}>
-        <header className="paste-modal-header">
-          <h2>{initial ? 'Editar lista' : 'Nueva lista de ensayo'}</h2>
-          <button type="button" className="paste-modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
-        </header>
-        <label className="paste-field">
-          <span>Nombre</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Concierto sábado" />
-        </label>
-        <div className="setlist-songs-picker">
-          {songs.length === 0 && <p className="practice-muted">Sin canciones en la biblioteca.</p>}
-          {songs.map((s) => (
-            <label key={s.id} className="setlist-song-option">
-              <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
-              <span>{s.title}</span>
-              <small>{s.artist || '—'}</small>
-            </label>
-          ))}
-        </div>
-        <div className="paste-modal-actions">
-          <button type="button" className="paste-cancel" onClick={onClose}>Cancelar</button>
-          <button
-            type="button"
-            className="paste-import"
-            onClick={() => onSave(name, Array.from(selected))}
-            disabled={!name.trim()}
-          >
-            Guardar
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PracticePage() {
-  const { setlists, songs, createSetlist, updateSetlist, deleteSetlist } = usePracticeSetlists();
+  const { setlists, songs, refreshSongs, createSetlist, updateSetlist, deleteSetlist } = usePracticeSetlists();
+  const { folders } = useFolders();
+  const [previewSearch, setPreviewSearch] = useState('');
   const [currentSongId, setCurrentSongId] = useState('');
   const [activeSetlist, setActiveSetlist] = useState<PracticeSetlist | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [newSetlistOpen, setNewSetlistOpen] = useState(false);
   const [editSetlist, setEditSetlist] = useState<PracticeSetlist | null>(null);
 
-  // Visibilidad desde SettingsContext (fuente única de verdad)
   const { practiceVisibility, setPracticeWindow } = useSettings();
 
   const currentSong = songs.find((s) => s.id === currentSongId) ?? null;
@@ -273,6 +269,58 @@ export function PracticePage() {
   const [sungWords, setSungWords] = useState<string[]>([]);
   const karaokeCandidateRef = useRef(0);
   const tapTimesRef = useRef<number[]>([]);
+
+  // ── B2: BPM auto-guardado ────────────────────────────────────────────
+  const bpmSaveTimerRef = useRef<number | null>(null);
+  const pendingBpmSaveRef = useRef<{ songId: string; bpm: number } | null>(null);
+  const currentSongIdRef = useRef(currentSongId);
+  currentSongIdRef.current = currentSongId;
+
+  const saveBpmToSong = useCallback(async (songId: string, newBpm: number) => {
+    try {
+      const song = await db.songs.get(songId);
+      if (!song) return;
+      if (song.bpm === newBpm) return;
+      await db.songs.put({
+        ...song,
+        bpm: newBpm,
+        updatedAt: Date.now(),
+        syncState: 'dirty',
+      });
+      await refreshSongs();
+    } catch (err) {
+      console.error('No se pudo guardar el BPM en la canción', err);
+    }
+  }, [refreshSongs]);
+
+  const flushPendingBpmSave = useCallback(async () => {
+    if (bpmSaveTimerRef.current) {
+      window.clearTimeout(bpmSaveTimerRef.current);
+      bpmSaveTimerRef.current = null;
+    }
+    const pending = pendingBpmSaveRef.current;
+    pendingBpmSaveRef.current = null;
+    if (pending) {
+      await saveBpmToSong(pending.songId, pending.bpm);
+    }
+  }, [saveBpmToSong]);
+
+  const updateBpm = useCallback((nextBpm: number) => {
+    const safe = Math.min(240, Math.max(40, nextBpm));
+    setBpm(safe);
+    if (!currentSongIdRef.current) return;
+    pendingBpmSaveRef.current = { songId: currentSongIdRef.current, bpm: safe };
+    if (bpmSaveTimerRef.current) window.clearTimeout(bpmSaveTimerRef.current);
+    bpmSaveTimerRef.current = window.setTimeout(() => {
+      const pending = pendingBpmSaveRef.current;
+      pendingBpmSaveRef.current = null;
+      bpmSaveTimerRef.current = null;
+      if (pending) void saveBpmToSong(pending.songId, pending.bpm);
+    }, 400);
+  }, [saveBpmToSong]);
+
+  // Flush pendiente al desmontar
+  useEffect(() => () => { void flushPendingBpmSave(); }, [flushPendingBpmSave]);
 
   const [zOrder, setZOrder] = useState<ZOrderState>(loadZOrder);
   const zCounterRef = useRef(Math.max(...Object.values(loadZOrder()), WINDOW_IDS.length) + 1);
@@ -497,10 +545,10 @@ export function PracticePage() {
     restart();
     window.setTimeout(() => handlePlayRef.current(), 60);
   }, [restart]);
+
   const handleTapTempo = useCallback(() => {
     const now = performance.now();
     const taps = tapTimesRef.current;
-    // Si pasa más de 2 s desde el último tap, reiniciar la secuencia
     if (taps.length > 0 && now - taps[taps.length - 1] > 2000) taps.length = 0;
     taps.push(now);
     if (taps.length > 1) {
@@ -508,12 +556,14 @@ export function PracticePage() {
       const intervals = recent.slice(1).map((time, index) => time - recent[index]);
       const average = intervals.reduce((sum, interval) => sum + interval, 0) / intervals.length;
       if (average > 250 && average < 1500) {
-        setBpm(Math.round(60000 / average));
+        updateBpm(Math.round(60000 / average));
       }
     }
     if (taps.length > 5) tapTimesRef.current = taps.slice(-5);
-  }, []);
-  const navigateSong = useCallback((direction: 1 | -1) => {
+  }, [updateBpm]);
+
+  const navigateSong = useCallback(async (direction: 1 | -1) => {
+    await flushPendingBpmSave();
     const pool = activeSetlist
       ? activeSetlist.songIds.filter((id) => songs.some((s) => s.id === id))
       : songs.map((s) => s.id);
@@ -531,9 +581,9 @@ export function PracticePage() {
     setTransport('idle');
     restart();
     setCurrentSongId(nextId);
-    const next = songs.find((s) => s.id === nextId);
+    const next = await db.songs.get(nextId);
     if (next?.bpm) setBpm(Math.min(240, Math.max(40, next.bpm)));
-  }, [activeSetlist, songs, currentSongId, restart]);
+  }, [activeSetlist, songs, currentSongId, restart, flushPendingBpmSave]);
 
   const handlePlayRef = useRef<() => void>(() => {});
   const handlePauseRef = useRef<() => void>(() => {});
@@ -563,12 +613,13 @@ export function PracticePage() {
     }
   }, [songEnded]);
 
-  const openSong = (id: string, setlist: PracticeSetlist | null) => {
+  const openSong = async (id: string, setlist: PracticeSetlist | null) => {
+    await flushPendingBpmSave();
     setActiveSetlist(setlist);
     setCurrentSongId(id);
-    const found = songs.find((s) => s.id === id);
-    if (found?.bpm) setBpm(Math.min(240, Math.max(40, found.bpm)));
     setTransport('idle');
+    const song = await db.songs.get(id);
+    if (song?.bpm) setBpm(Math.min(240, Math.max(40, song.bpm)));
     setFullscreen(true);
   };
 
@@ -583,6 +634,7 @@ export function PracticePage() {
     setMetronomePlaying(false);
     setTransport('idle');
     restart();
+    void flushPendingBpmSave();
   };
 
   const handleCaptureToggle = () => {
@@ -593,6 +645,14 @@ export function PracticePage() {
     }
     void microphone.startCapture();
   };
+
+  const filteredSongsForPreview = useMemo(() => {
+    const q = previewSearch.trim().toLowerCase();
+    if (!q) return songs;
+    return songs.filter((s) =>
+      `${s.title} ${s.artist ?? ''} ${s.key ?? ''}`.toLowerCase().includes(q),
+    );
+  }, [songs, previewSearch]);
 
   if (!fullscreen) {
     return (
@@ -623,7 +683,7 @@ export function PracticePage() {
                   const song = songs.find((s) => s.id === sid);
                   if (!song) return null;
                   return (
-                    <button key={sid} type="button" className="song-card" onClick={() => openSong(sid, sl)}>
+                    <button key={sid} type="button" className="song-card" onClick={() => void openSong(sid, sl)}>
                       <strong>{song.title}</strong>
                       <span>{song.artist || '—'} · Tono {song.key || '—'} · {song.bpm ?? 120} BPM</span>
                     </button>
@@ -636,15 +696,24 @@ export function PracticePage() {
 
         <section className="practice-songs">
           <h2>Canciones</h2>
+          <div className="practice-search">
+            <input
+              type="search"
+              value={previewSearch}
+              onChange={(e) => setPreviewSearch(e.target.value)}
+              placeholder="Buscar por título, artista o tono…"
+              aria-label="Buscar canciones"
+            />
+          </div>
           <div className="song-list">
-            {songs.length === 0 && (
+            {filteredSongsForPreview.length === 0 && (
               <div className="empty-state">
-                <strong>Sin canciones</strong>
-                <span>Importa desde la biblioteca.</span>
+                <strong>{songs.length === 0 ? 'Sin canciones' : 'Sin resultados'}</strong>
+                <span>{songs.length === 0 ? 'Importa desde la biblioteca.' : 'Prueba con otro término.'}</span>
               </div>
             )}
-            {songs.map((s) => (
-              <button key={s.id} type="button" className="song-card" onClick={() => openSong(s.id, null)}>
+            {filteredSongsForPreview.map((s) => (
+              <button key={s.id} type="button" className="song-card" onClick={() => void openSong(s.id, null)}>
                 <strong>{s.title}</strong>
                 <span>{s.artist || '—'} · Tono {s.key || '—'} · {s.bpm ?? 120} BPM</span>
               </button>
@@ -655,6 +724,7 @@ export function PracticePage() {
         {newSetlistOpen && (
           <SetlistModal
             songs={songs}
+            folders={folders}
             onClose={() => setNewSetlistOpen(false)}
             onSave={(name, ids) => { createSetlist(name, ids); setNewSetlistOpen(false); }}
           />
@@ -662,6 +732,7 @@ export function PracticePage() {
         {editSetlist && (
           <SetlistModal
             songs={songs}
+            folders={folders}
             initial={editSetlist}
             onClose={() => setEditSetlist(null)}
             onSave={(name, ids) => { updateSetlist(editSetlist.id, name, ids); setEditSetlist(null); }}
@@ -730,8 +801,8 @@ export function PracticePage() {
                 <button type="button" onClick={handleRestart}>↻ Restart</button>
               </>
             )}
-            <button type="button" onClick={() => navigateSong(-1)} title="Canción anterior">⏮</button>
-            <button type="button" onClick={() => navigateSong(1)} title="Canción siguiente">⏭</button>
+            <button type="button" onClick={() => void navigateSong(-1)} title="Canción anterior">⏮</button>
+            <button type="button" onClick={() => void navigateSong(1)} title="Canción siguiente">⏭</button>
             {countdown !== null && <span className="transport-countdown">{countdown}</span>}
           </PracticeWindow>
         )}
@@ -788,7 +859,7 @@ export function PracticePage() {
                   <strong>Canción terminada</strong>
                   <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
                     <button type="button" onClick={handleRestart}>↻ Reiniciar</button>
-                    {activeSetlist && <button type="button" onClick={() => navigateSong(1)}>⏭ Siguiente</button>}
+                    {activeSetlist && <button type="button" onClick={() => void navigateSong(1)}>⏭ Siguiente</button>}
                   </div>
                 </div>
               )}
@@ -863,7 +934,7 @@ export function PracticePage() {
           >
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button type="button" onClick={handleCaptureToggle} className={microphone.isCapturing ? 'practice-primary' : ''}>
-                {microphone.isCapturing ? '⏹ Detener micrófono' : '🎤 Iniciar micrófono'}
+                {microphone.isCapturing ? '⏹ Stop mic' : '🎤 Start mic'}
               </button>
               <button
                 type="button"
@@ -871,7 +942,7 @@ export function PracticePage() {
                 onClick={() => recorder.isRecording ? recorder.stopRecording() : recorder.startRecording()}
                 disabled={!microphone.stream}
               >
-                {recorder.isRecording ? '■ Detener grabación' : '● Grabar'}
+                {recorder.isRecording ? '■ Stop recording' : '● Record'}
               </button>
             </div>
             {microphone.error && <p className="practice-error">{microphone.error}</p>}
@@ -912,7 +983,10 @@ export function PracticePage() {
                 <span>BPM</span>
                 <input
                   type="number" value={bpm} min={40} max={240}
-                  onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) setBpm(Math.min(240, Math.max(40, n))); }}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (Number.isFinite(n)) updateBpm(Math.min(240, Math.max(40, n)));
+                  }}
                 />
               </label>
               <button type="button" className={metronomePlaying ? 'practice-primary' : ''} onClick={() => setMetronomePlaying((p) => !p)}>
@@ -929,8 +1003,15 @@ export function PracticePage() {
                 {metronomeMuted ? '🔇' : '🔊'}
               </button>
             </div>
-            <input className="bpm-slider" type="range" value={bpm} min={40} max={240}
-              onChange={(e) => setBpm(Number(e.target.value))} aria-label="Velocidad del metrónomo" />
+            <input
+              className="bpm-slider"
+              type="range"
+              value={bpm}
+              min={40}
+              max={240}
+              onChange={(e) => updateBpm(Number(e.target.value))}
+              aria-label="Velocidad del metrónomo"
+            />
             <Metronome bpm={bpm} isPlaying={metronomePlaying} muted={metronomeMuted} />
           </PracticeWindow>
         )}

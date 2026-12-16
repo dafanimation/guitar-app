@@ -1,8 +1,11 @@
 // ============================================================================
-// GuitarAPP · Listas de ensayo (setlists)
+// GuitarAPP · Listas de ensayo (setlists) + refresh de canciones
 // Ubicación: src/features/practice/hooks/usePracticeSetlists.ts
-// Almacenamiento: localStorage (guitarapp-practice-setlists-v1)
-// Pendiente: migrar a Dexie/Supabase cuando el sync soporte setlists.
+// v1.1.0
+// Cambios:
+//   · Expone `refreshSongs()` para que la PracticePage pueda recargar la
+//     lista tras guardar cambios (p. ej. BPM) que no se reflejan en el
+//     estado local hasta que se recarga.
 // ============================================================================
 import { useCallback, useEffect, useState } from 'react';
 import type { Song } from '@/types/song';
@@ -27,6 +30,7 @@ function generateId(): string {
 export interface UsePracticeSetlistsResult {
   setlists: PracticeSetlist[];
   songs: Song[];
+  refreshSongs: () => Promise<void>;
   createSetlist: (name: string, songIds: string[]) => string;
   updateSetlist: (id: string, name: string, songIds: string[]) => void;
   deleteSetlist: (id: string) => void;
@@ -45,11 +49,18 @@ export function usePracticeSetlists(): UsePracticeSetlistsResult {
     } catch { /* ignore */ }
   }, []);
 
-  useEffect(() => {
-    void db.songs.toArray()
-      .then((list) => setSongs([...list].sort((a, b) => a.title.localeCompare(b.title))))
-      .catch((err) => console.error('No se pudieron cargar canciones', err));
+  const refreshSongs = useCallback(async () => {
+    try {
+      const list = await db.songs.toArray();
+      setSongs([...list].sort((a, b) => a.title.localeCompare(b.title)));
+    } catch (err) {
+      console.error('No se pudieron cargar canciones', err);
+    }
   }, []);
+
+  useEffect(() => {
+    void refreshSongs();
+  }, [refreshSongs]);
 
   const persist = useCallback((next: PracticeSetlist[]) => {
     setSetlists(next);
@@ -75,5 +86,5 @@ export function usePracticeSetlists(): UsePracticeSetlistsResult {
     persist(setlists.filter((s) => s.id !== id));
   }, [setlists, persist]);
 
-  return { setlists, songs, createSetlist, updateSetlist, deleteSetlist };
+  return { setlists, songs, refreshSongs, createSetlist, updateSetlist, deleteSetlist };
 }
