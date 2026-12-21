@@ -1,0 +1,66 @@
+/* ==========================================================================
+   base.css · Reset, tipografía, botones base, scrollbar, utility
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  transition: background-color var(--motion-base) var(--ease-standard),
+              color var(--motion-base) var(--ease-standard);
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--radius-xs);
+  padding: var(--space-1);
+  color: var(--color-button-fg);
+  background: var(--color-button-bg);
+  font-weight: var(--font-weight-black);
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+button:hover:not(:disabled) { background: var(--color-button-bg-hover); }
+button:active:not(:disabled) { background: var(--color-button-bg-active); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+a { color: inherit; }
+
+/* Scrollbar discreto y coherente con el tema */
+* { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+  background-clip: content-box;
+}
+
+/* Utility */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--color-brand);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wider);
+}
+h1 { margin: 0 0 var(--space-6); font-size: var(--font-size-3xl); }

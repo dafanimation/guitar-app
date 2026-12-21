@@ -1,10 +1,11 @@
-// Description: Renders lyric text with chords aligned to exact character positions. The component highlights sung words and allows interaction with chords.  
-// Dependencies: React, Line type from '@/types/song'
-// Props: line (Line) - The line of lyrics and chords to render; isActive (boolean, optional) - Indicates if the line is currently active; onChordClick (function, optional) - Callback when a chord is clicked; matchedChord (string, optional) - Chord to highlight as matched; sungWords (string[], optional) - List of words that have been sung.
+// Description: Renders lyric text with chords aligned to exact character positions.
 // Location: src/features/player/components/ChordLine.tsx
-// Version: 1.0.0
-// Mejora: Se ha agregado la propiedad `sungWords` para resaltar las palabras cantadas en la letra, mejorando la experiencia de karaoke y la interacción con los acordes.
-// Mejoras : traducir la letra a otros idiomas y permitir la personalización de la apariencia de los acordes y las letras para mejorar la experiencia del usuario.
+// Version: 1.2.0
+// Cambios:
+//   · v1.2.0 (M5): nuevas props opcionales `activeChordIndex` y `chordProgress`.
+//     Pinta una barra fina de duración bajo el acorde activo. Compatible con
+//     consumidores existentes (PlayerPage) — todo opcional.
+//   · v1.1.0: isMatched solo resalta cuando la línea es la activa.
 /** Renders lyric text with chords aligned to exact character positions. */
 import type { Line } from '@/types/song';
 
@@ -14,9 +15,16 @@ interface ChordLineProps {
   onChordClick?: (chord: string) => void;
   matchedChord?: string | null;
   sungWords?: string[];
+  /** M5: índice del acorde activo DENTRO de `line.chords` (-1 si ninguno). */
+  activeChordIndex?: number;
+  /** M5: progreso 0..1 del acorde activo. Si es undefined no se pinta barra. */
+  chordProgress?: number;
 }
 
-export function ChordLine({ line, isActive = false, onChordClick, matchedChord = null, sungWords = [] }: ChordLineProps) {
+export function ChordLine({
+  line, isActive = false, onChordClick, matchedChord = null, sungWords = [],
+  activeChordIndex = -1, chordProgress,
+}: ChordLineProps) {
   const textCharacters = Array.from(line.text);
   const sungRanges = Array.from(line.text.matchAll(/\p{L}+/gu)).flatMap((match) => {
     if (match.index === undefined) return [];
@@ -37,7 +45,9 @@ export function ChordLine({ line, isActive = false, onChordClick, matchedChord =
 
   const normalizeChordName = (chord: string) =>
     chord.replace(/\s+/g, '').replace(/\([^)]*\)/g, '').replace(/\/.+$/, '').toLowerCase();
+
   const isMatched = (chord: string) => {
+    if (!isActive) return false;
     if (!matchedChord) return false;
     const normalizedChord = normalizeChordName(chord);
     const normalizedMatch = normalizeChordName(matchedChord);
@@ -46,29 +56,58 @@ export function ChordLine({ line, isActive = false, onChordClick, matchedChord =
 
   const chordEntries = Array.from(chordsByIndex.entries()).sort(([a], [b]) => a - b);
 
+  // Contador global sobre el array "aplanado" de acordes de la línea.
+  // Debe coincidir con `line.chords` (asumimos que viene ordenado por `index`
+  // de carácter, que es lo estándar). Si el parser mete acordes en otro orden,
+  // hay que ordenar `line.chords` por `index` antes de pasarlo aquí.
+  let chordCounter = 0;
+
+  const chordRow = (
+    <div className="chord-row" aria-label="Acordes">
+      {chordEntries.map(([index, chords]) => {
+        const entryStart = chordCounter;
+        chordCounter += chords.length;
+        const entryEnd = chordCounter;
+        const isEntryActive =
+          activeChordIndex >= entryStart && activeChordIndex < entryEnd;
+
+        return (
+          <span
+            className="chord-row-item"
+            style={{ marginLeft: index === chordEntries[0]?.[0] ? `${index * 0.62}em` : '0.35em' }}
+            key={index}
+          >
+            {chords.map((chord, chordIndex) => (
+              <button
+                type="button"
+                className={`chord-marker${isMatched(chord) ? ' chord-matched' : ''}${isEntryActive ? ' chord-active' : ''}`}
+                key={`${chord}-${chordIndex}`}
+                onClick={() => onChordClick?.(chord)}
+              >
+                {chord}
+                {isEntryActive && chordProgress !== undefined && (
+                  <span className="chord-progress-bar" aria-hidden="true">
+                    <span
+                      className="chord-progress-fill"
+                      style={{ width: `${Math.max(0, Math.min(1, chordProgress)) * 100}%` }}
+                    />
+                  </span>
+                )}
+              </button>
+            ))}
+          </span>
+        );
+      })}
+    </div>
+  );
+
   if (textCharacters.length === 0) {
     return (
-      <div className={`chord-line chord-line-instrumental${isActive ? ' chord-line-active' : ''}`} aria-label="Acordes instrumentales">
-        <div className="chord-row" aria-label="Acordes">
-          {chordEntries.map(([index, chords]) => (
-            <span
-              className="chord-row-item"
-              style={{ marginLeft: `${index * 0.62}em` }}
-              key={index}
-            >
-              {chords.map((chord, chordIndex) => (
-                <button
-                  type="button"
-                  className={`chord-marker${isMatched(chord) ? ' chord-matched' : ''}`}
-                  key={`${chord}-${chordIndex}`}
-                  onClick={() => onChordClick?.(chord)}
-                >
-                  {chord}
-                </button>
-              ))}
-            </span>
-          ))}
-        </div>
+      <div
+        className={`chord-line chord-line-instrumental${isActive ? ' chord-line-active' : ''}`}
+        aria-label="Acordes instrumentales"
+      >
+        {chordRow}
         {line.annotation && <span className="line-annotation">({line.annotation})</span>}
       </div>
     );
@@ -79,26 +118,7 @@ export function ChordLine({ line, isActive = false, onChordClick, matchedChord =
       className={`chord-line${isActive ? ' chord-line-active' : ''}`}
       aria-label={line.text || undefined}
     >
-      <div className="chord-row" aria-label="Acordes">
-        {chordEntries.map(([index, chords]) => (
-          <span
-            className="chord-row-item"
-            style={{ marginLeft: index === chordEntries[0]?.[0] ? `${index * 0.62}em` : '0.35em' }}
-            key={index}
-          >
-            {chords.map((chord, chordIndex) => (
-              <button
-                type="button"
-                className={`chord-marker${isMatched(chord) ? ' chord-matched' : ''}`}
-                key={`${chord}-${chordIndex}`}
-                onClick={() => onChordClick?.(chord)}
-              >
-                {chord}
-              </button>
-            ))}
-          </span>
-        ))}
-      </div>
+      {chordRow}
 
       <div className="lyric-row">
         {textCharacters.map((character, index) => (

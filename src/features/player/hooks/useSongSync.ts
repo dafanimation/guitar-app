@@ -1,18 +1,20 @@
 // ============================================================================
 // GuitarAPP · Motor de sincronización para Modo Play
 // Ubicación: src/features/player/hooks/useSongSync.ts
-// Versión:   1.2.0
+// Versión:   1.3.0
 //
-// Correcciones aplicadas:
-//   · Evita que activeChordIndex salga de rango (causa de la pantalla en blanco
-//     al llegar al último acorde: antes hacía expectedChords[current].chord
-//     cuando current === length).
-//   · Expone `songEnded` para mostrar el diálogo de fin de canción.
-//   · Expone `restart()` para reiniciar la sincronización desde el principio.
-//   · Cooldown de 350 ms tras cada avance para no saltar varias líneas
-//     cuando un mismo acorde (ej. Am) se mantiene sonando.
-//   · Tolerancia tonal: acepta nombre exacto, raíz dentro de la tríada,
-//     coincidencia parcial de notas del cromagrama.
+// Cambios v1.3:
+//   · Matching MÁS ESTRICTO:
+//       - Exact match (mismo acorde normalizado) → confianza ≥ 0.30
+//       - Misma raíz con distinta calidad (A vs Am) → confianza ≥ 0.42
+//       - Se ELIMINA "raíz detectada dentro de la tríada esperada": un Am
+//         (raíz A) coincidía con F#m (A=3ª) y D7 (A=5ª) → avances en cascada.
+//   · detectedNotesMatch: exige raíz + (tercera o quinta) o tercera+quinta;
+//     una sola nota ya no basta.
+//   · Ventana de confirmación: 200 ms (antes 120).
+//   · Cooldown tras avance: 900 ms (antes 350). Evita dobles saltos con el
+//     mismo acorde sostenido.
+//   · Cooldown manual: 400 ms para que el auto-avance no pise el salto manual.
 // ============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SequencedChord } from '@/features/player/utils/sequencer';
@@ -57,6 +59,7 @@ function parseChord(chord: string): { root: string; minor: boolean } {
   };
 }
 
+/** Devuelve [root, third, fifth] de la tríada mayor/menor del acorde. */
 function triadNotes(chord: string): string[] {
   const parsed = parseChord(chord);
   const rootIndex = NOTE_NAMES.indexOf(parsed.root);
@@ -69,7 +72,7 @@ function triadNotes(chord: string): string[] {
   ];
 }
 
-/** Compara un acorde detectado con el esperado tolerando ambigüedad tonal. */
+/** ¿El acorde detectado encaja con el esperado? Matching ESTRICTO. */
 function detectedChordMatches(
   detectedChord: string,
   expectedChord: string,
@@ -78,38 +81,43 @@ function detectedChordMatches(
   if (!detectedChord) return false;
   const detected = parseChord(detectedChord);
   const expected = parseChord(expectedChord);
-  const triad = triadNotes(expectedChord);
 
+  // Coincidencia exacta (Am === Am, A7 === A7, …)
   if (normalizeChord(detectedChord) === normalizeChord(expectedChord)) {
-    return confidence >= 0.22;   // antes 0.30 → coincide con minConfidence del detector
+    return confidence >= 0.30;
   }
-  if (triad.includes(detected.root)) {
-    return confidence >= 0.28;   // antes 0.35
+  // Misma raíz con distinta calidad (A vs Am, D vs D7) → más exigente
+  if (detected.root === expected.root) {
+    return confidence >= 0.42;
   }
-  return detected.root === expected.root && confidence >= 0.32;   // antes 0.40
+  // NO aceptar "raíz dentro de la tríada" (causa de avances en cascada)
+  return false;
 }
 
+/** ¿Las notas del cromagrama encajan con la tríada esperada? */
 function detectedNotesMatch(
   detectedNotes: string[],
   expectedChord: string,
   confidence: number,
 ): boolean {
   if (detectedNotes.length === 0) return false;
-  const expected = parseChord(expectedChord);
   const triad = triadNotes(expectedChord);
-  const normalized = detectedNotes.map(normalizeFlatRoot);
+  if (triad.length < 3) return false;
+  const [root, third, fifth] = triad;
+  const set = new Set(detectedNotes.map(normalizeFlatRoot));
 
-  const rootPresent = normalized.includes(expected.root);
-  const triadHits = triad.filter((n) => normalized.includes(n)).length;
+  const rootPresent = set.has(root);
+  const thirdPresent = set.has(third);
+  const fifthPresent = set.has(fifth);
 
-  if (rootPresent) return confidence >= 0.20;       // antes 0.25
-  if (triadHits >= 2) return confidence >= 0.22;    // antes 0.28
-  if (triadHits >= 1) return confidence >= 0.28;    // antes 0.35
+  // Raíz + (tercera o quinta) → evidencia fuerte
+  if (rootPresent && (thirdPresent || fifthPresent)) return confidence >= 0.30;
+  // Solo raíz → evidencia moderada, más exigente
+  if (rootPresent) return confidence >= 0.45;
+  // Tercera + quinta sin raíz (posible inversión) → muy exigente
+  if (thirdPresent && fifthPresent) return confidence >= 0.45;
   return false;
 }
-
-
-// ... (código anterior de helpers parseChord / triadNotes / detectedChordMatches / detectedNotesMatch sin cambios)
 
 export function useSongSync(
   expectedChords: SequencedChord[],
@@ -133,7 +141,6 @@ export function useSongSync(
   const activeSectionIndex = activeChord?.sectionIndex ?? 0;
   const songEnded = expectedChords.length > 0 && safeIndex >= lastIndex;
 
-  // Setter centralizado: mantiene el ref sincronizado con el estado
   const setIndex = useCallback((next: number) => {
     const clamped = Math.max(0, Math.min(lastIndex, next));
     activeChordIndexRef.current = clamped;
@@ -142,12 +149,12 @@ export function useSongSync(
 
   const advanceManual = useCallback(() => {
     if (expectedChords.length === 0) return;
-    cooldownUntilRef.current = performance.now() + 250;
+    cooldownUntilRef.current = performance.now() + 400;
     setIndex(activeChordIndexRef.current + 1);
   }, [expectedChords.length, setIndex]);
 
   const retreatManual = useCallback(() => {
-    cooldownUntilRef.current = performance.now() + 250;
+    cooldownUntilRef.current = performance.now() + 400;
     setIndex(activeChordIndexRef.current - 1);
   }, [setIndex]);
 
@@ -167,7 +174,7 @@ export function useSongSync(
     setLastMatchedChord(null);
   }, [expectedChords]);
 
-  // Motor de avance automático (SIN side-effects dentro de updaters)
+  // Motor de avance automático
   useEffect(() => {
     if (!enabled || expectedChords.length === 0) {
       candidateRef.current = null;
@@ -177,6 +184,7 @@ export function useSongSync(
       candidateRef.current = null;
       return;
     }
+
     const now = performance.now();
     if (now < cooldownUntilRef.current) return;
 
@@ -211,10 +219,12 @@ export function useSongSync(
       candidateRef.current = { target: targetIndex, since: now };
       return;
     }
-    if (now - candidateRef.current.since < 120) return;
+    // Ventana de confirmación 200 ms (antes 120)
+    if (now - candidateRef.current.since < 200) return;
 
     candidateRef.current = null;
-    cooldownUntilRef.current = now + 350;
+    // Cooldown 900 ms tras avance (antes 350)
+    cooldownUntilRef.current = now + 900;
     setIndex(targetIndex);
   }, [detectedChord, detectedNotes, confidence, enabled, expectedChords, lastIndex, setIndex]);
 

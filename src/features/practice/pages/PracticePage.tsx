@@ -1,15 +1,31 @@
 // ============================================================================
-// GuitarAPP · Modo Ensayo v5.2.0
+// GuitarAPP · Modo Ensayo v5.3.0
 // Ubicación: src/features/practice/pages/PracticePage.tsx
 //
-// Novedades v5.2:
-//   · closeOverlay detiene el micrófono y la grabadora → al reabrir el overlay
-//     ya no hay captura residual.
-//   · ESC ahora llama a closeOverlay (vía ref) en lugar de setFullscreen(false)
-//     directo → misma limpieza que el botón ✕.
-//   · useSongSync solo se activa con transport === 'playing' (pausa/idle no
-//     avanzan línea).
-//   · Barra de toggles en la cabecera: reabrir/ocultar cada ventana.
+// Novedades v5.3.0:
+//   · M4: MidiUploader recibe `onTracksChange` → recarga de pistas al togglear.
+//     Se re-monta MidiUploader con `key` para forzar re-lectura de useMidiTrack.
+//   · M5: alineación visual con el MIDI.
+//       - `midiSync` calcula {index, progress} a partir de currentTime / duration.
+//       - `chordMap` mapea índice global → (section, line, chordInLine).
+//       - ChordLine recibe activeChordIndex + chordProgress para pintar la
+//         barra de duración del acorde activo.
+//       - Detector y ChordBank muestran el acorde "efectivo" (MIDI manda si
+//         hay MIDI; si no, cae a `useSongSync`).
+//   · M6: auto-scroll guiado por MIDI.
+//       - Cuando hay MIDI + transport=playing, scrollTop se deriva de
+//         currentTime / duration (lineal sobre el scrollHeight). El rAF
+//         "clásico" y el modo BPM se desactivan en ese caso.
+//
+// Novedades v5.2.1:
+//   · `handlePause` atiende 'counting' y 'playing'.
+//   · `handleRestart` sin duplicado.
+//
+// Novedades v5.2.0:
+//   · closeOverlay detiene mic + grabadora.
+//   · ESC usa closeOverlay vía ref.
+//   · useSongSync solo activo con transport === 'playing'.
+//   · Barra de toggles en cabecera.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Rnd } from 'react-rnd';
@@ -34,6 +50,18 @@ import { SetlistModal } from '@/features/practice/components/SetlistModal';
 import { useFolders } from '@/features/library/hooks/useFolders';
 import { MidiUploader } from '@/features/midi/components/MidiUploader';
 import { useMidiPlayer } from '@/features/midi/audio/useMidiPlayer';
+import { MidiTransportPanel } from '@/features/midi/components/MidiTransportPanel';
+import { MidiOffsetWizard } from '@/features/midi/components/MidiOffsetWizard';
+import {
+  computeAutoSync,
+  computeSyncFromAnchors,
+} from '@/features/midi/audio/syncAnchors';
+import {
+  DEFAULT_MIDI_PRACTICE_STATE,
+  loadMidiPracticeState,
+  saveMidiPracticeState,
+  type MidiPracticeState,
+} from '@/features/midi/audio/midiPracticeState';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
@@ -56,7 +84,6 @@ const WINDOW_IDS: WindowId[] = [
 ];
 const HEADER_H = 48;
 
-// Toggles de la barra superior para mostrar/ocultar ventanas.
 const WINDOW_TOGGLES: Array<{
   id: PracticeWindowId; icon: string; tooltip: string; requiresTabs?: boolean;
 }> = [
@@ -72,6 +99,7 @@ const WINDOW_TOGGLES: Array<{
   { id: 'tuner', icon: '🎚', tooltip: 'Afinador' },
   { id: 'midi', icon: '📖', tooltip: 'MIDI' },
 ];
+
 function formatMidiTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const total = Math.floor(seconds);
@@ -79,6 +107,7 @@ function formatMidiTime(seconds: number): string {
   const s = total % 60;
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
+
 // ── Layout por defecto del overlay de Ensayo ──────────────────────────
 function defaultLayout(vw: number, vh: number): LayoutState {
   const PAD = 8;
@@ -171,7 +200,6 @@ function defaultLayout(vw: number, vh: number): LayoutState {
     autoscroll: { x: x3, y: y0, w: col3W, h: autoscrollH },
     voice:      { x: x3, y: voiceY, w: col3W, h: voiceH },
     tuner:      { x: x3, y: tunerY, w: col3W, h: tunerH },
-    // sitúa MIDI en una esquina:
     midi:       { x: x2, y: midiY, w: col2W, h: midiH },
   };
 }
@@ -279,11 +307,61 @@ export function PracticePage() {
 
   const currentSong = songs.find((s) => s.id === currentSongId) ?? null;
   const midiPlayer = useMidiPlayer(currentSong?.midiTrackId ?? null);
-  // Ref espejo: siempre apunta al último `midiPlayer` sin provocar
-  // que los callbacks dependan de él (midiPlayer es un objeto nuevo en
-  // cada render → añadirlo a las deps recrearía los callbacks siempre).
+  // Ref espejo: los callbacks leen el player sin depender de él.
   const midiPlayerRef = useRef(midiPlayer);
   midiPlayerRef.current = midiPlayer;
+
+  const [midiState, setMidiState] = useState<MidiPracticeState>(DEFAULT_MIDI_PRACTICE_STATE);
+
+  const updateMidiState = useCallback((patch: Partial<MidiPracticeState>) => {
+    setMidiState((prev) => {
+      const next = { ...prev, ...patch };
+      if (currentSongIdRef.current) {
+        void saveMidiPracticeState(currentSongIdRef.current, next);
+      }
+      return next;
+    });
+  }, []);
+
+  // Cargar estado al cambiar de canción (reset → load)
+  useEffect(() => {
+    if (!currentSongId) {
+      setMidiState(DEFAULT_MIDI_PRACTICE_STATE);
+      return;
+    }
+    setMidiState(DEFAULT_MIDI_PRACTICE_STATE);
+    let cancelled = false;
+    loadMidiPracticeState(currentSongId).then((s) => {
+      if (!cancelled) setMidiState(s);
+    });
+    return () => { cancelled = true; };
+  }, [currentSongId]);
+
+  // Aplicar tempoScale al player cuando cambia (fuente de verdad = midiState)
+  const setMidiTempoScale = midiPlayer.setTempoScale;
+  useEffect(() => {
+    if (!midiPlayer.isLoaded) return;
+    if (Math.abs(midiPlayer.tempoScale - midiState.tempoScale) < 0.001) return;
+    setMidiTempoScale(midiState.tempoScale);
+  }, [midiPlayer.isLoaded, midiPlayer.tempoScale, midiState.tempoScale, setMidiTempoScale]);
+
+
+  // M4: cuando MidiTrackList persiste cambios, forzamos re-mount de
+  // MidiUploader (para que useMidiTrack vuelva a leer de Dexie) y, si
+  // el hook del player expone reload/refresh, lo llamamos.
+  const [midiRefresh, setMidiRefresh] = useState(0);
+  const [offsetWizardOpen, setOffsetWizardOpen] = useState(false);
+  const handleTracksChange = useCallback(() => {
+    const p = midiPlayerRef.current as unknown as {
+      reload?: () => void;
+      refresh?: () => void;
+      reschedule?: () => void;
+    };
+    if (typeof p.reload === 'function') p.reload();
+    else if (typeof p.refresh === 'function') p.refresh();
+    else if (typeof p.reschedule === 'function') p.reschedule();
+    setMidiRefresh((n) => n + 1);
+  }, []);
 
   const microphone = useMicrophone();
   const recorder = useAudioRecorder(microphone.stream);
@@ -406,6 +484,151 @@ export function PracticePage() {
     songEnded, advanceManual, retreatManual, restart,
   } = sync;
 
+  // Tiempo visual = tiempo real MIDI - offset (compensa latencia de salida).
+
+  // Se usa para acordes, scroll y compases mostrados. El audio NO se toca.
+  const visualTime = useMemo(() => {
+    if (!midiPlayer.isLoaded) return 0;
+    const t = midiPlayer.currentTime - midiState.offsetMs / 1000;
+    return Math.max(0, Math.min(midiPlayer.duration || 0, t));
+  }, [midiPlayer.isLoaded, midiPlayer.currentTime, midiPlayer.duration, midiState.offsetMs]);
+
+  // M5: mapa índice global → (section, line, chordInLine).
+  // Asume que `flattenChords` produce los acordes en el orden natural
+  // section → line → chord (lo estándar). Si no fuese así, sustituye este
+  // memo por la lógica de tu `flattenChords`.
+  const chordMap = useMemo(() => {
+    type Slot = { sectionIndex: number; lineIndex: number; chordIndexInLine: number };
+    const out: Slot[] = [];
+    if (!currentSong) return out;
+    currentSong.sections.forEach((section, sIdx) => {
+      section.lines.forEach((line, lIdx) => {
+        line.chords.forEach((_chord, cIdx) => {
+          out.push({ sectionIndex: sIdx, lineIndex: lIdx, chordIndexInLine: cIdx });
+        });
+      });
+    });
+    return out;
+  }, [currentSong]);
+
+  const sectionStartChord = useMemo(() => {
+    if (!currentSong) return [] as Array<{ sectionIndex: number; label: string; chordIndex: number }>;
+    const firstBySection = new Map<number, number>();
+    chordMap.forEach((slot, idx) => {
+      if (!firstBySection.has(slot.sectionIndex)) {
+        firstBySection.set(slot.sectionIndex, idx);
+      }
+    });
+    return currentSong.sections
+      .map((s, idx) => ({
+        sectionIndex: idx,
+        label: s.label,
+        chordIndex: firstBySection.get(idx) ?? -1,
+      }))
+      .filter((s) => s.chordIndex >= 0);
+  }, [currentSong, chordMap]);
+
+  // M5: sincronización con MIDI a partir de currentTime / duration.
+  // Si en el futuro añades timestamps por acorde en el parser MIDI,
+  // sustituye este cálculo por la lectura de esos timestamps.
+  const midiSync = useMemo(() => {
+    if (!midiPlayer.isLoaded || !midiPlayer.duration || expectedChords.length === 0) {
+      return null;
+    }
+    if (transport === 'idle' && visualTime <= 0) return null;
+
+    if (midiState.syncMode === 'manual') {
+      const manual = computeSyncFromAnchors(
+        visualTime,
+        midiPlayer.duration,
+        expectedChords.length,
+        midiState.anchors,
+      );
+      if (manual) return manual;
+    }
+
+    return computeAutoSync(
+      visualTime,
+      midiPlayer.duration,
+      expectedChords.length,
+      midiPlayer.markers,
+      sectionStartChord,
+    );
+  }, [
+    midiPlayer.isLoaded,
+    midiPlayer.duration,
+    midiPlayer.markers,
+    visualTime,
+    expectedChords.length,
+    transport,
+    midiState.syncMode,
+    midiState.anchors,
+    sectionStartChord,
+  ]);
+  // M5: "efectivo" — MIDI manda si está sincronizado, si no cae a sync.
+  const effectiveChordIndex = midiSync?.index ?? activeChordIndex;
+  const effectiveSectionIndex = useMemo(() => {
+    if (!midiSync) return activeSectionIndex;
+    return chordMap[midiSync.index]?.sectionIndex ?? activeSectionIndex;
+  }, [midiSync, chordMap, activeSectionIndex]);
+  const effectiveLineIndex = useMemo(() => {
+    if (!midiSync) return activeLineIndex;
+    return chordMap[midiSync.index]?.lineIndex ?? activeLineIndex;
+  }, [midiSync, chordMap, activeLineIndex]);
+  const effectiveChordInLine = useMemo(() => {
+    if (!midiSync) return -1;
+    return chordMap[midiSync.index]?.chordIndexInLine ?? -1;
+  }, [midiSync, chordMap]);
+
+  const handleAddAnchorHere = useCallback(() => {
+    if (!midiPlayer.isLoaded || expectedChords.length === 0) return;
+    const duration = midiPlayer.duration || 0;
+    const t = Math.max(0, Math.min(duration, visualTime));
+    const chordIndex = Math.max(
+      0,
+      Math.min(expectedChords.length - 1, effectiveChordIndex),
+    );
+    const next = [
+      ...midiState.anchors.filter((a) => Math.abs(a.t - t) > 0.15),
+      { t, chordIndex },
+    ].sort((a, b) => a.t - b.t);
+    updateMidiState({ anchors: next });
+  }, [
+    midiPlayer.isLoaded,
+    midiPlayer.duration,
+    visualTime,
+    expectedChords.length,
+    effectiveChordIndex,
+    midiState.anchors,
+    updateMidiState,
+  ]);
+
+  const handleClearAnchors = useCallback(() => {
+    updateMidiState({ anchors: [] });
+  }, [updateMidiState]);
+
+  const handleSyncModeChange = useCallback(
+    (mode: 'auto' | 'manual') => updateMidiState({ syncMode: mode }),
+    [updateMidiState],
+  );
+
+  const handleTempoScaleChange = useCallback(
+    (scale: number) => {
+      const safe = Math.max(0.25, Math.min(4, scale));
+      midiPlayer.setTempoScale(safe);
+      updateMidiState({ tempoScale: safe });
+    },
+    [midiPlayer, updateMidiState],
+  );
+
+  const handleOffsetChange = useCallback(
+    (ms: number) => {
+      const safe = Math.max(-2000, Math.min(2000, ms));
+      updateMidiState({ offsetMs: safe });
+    },
+    [updateMidiState],
+  );
+
   const songChords = useMemo(
     () => Array.from(new Set(expectedChords.map((c) => c.chord))),
     [expectedChords],
@@ -442,8 +665,8 @@ export function PracticePage() {
       karaokeCandidateRef.current = 0;
       return;
     }
-    const activeSection = currentSong.sections[activeSectionIndex];
-    const activeLine = activeSection?.lines[activeLineIndex];
+    const activeSection = currentSong.sections[effectiveSectionIndex];
+    const activeLine = activeSection?.lines[effectiveLineIndex];
     if (!activeLine?.text) return;
     const lineWords = normalizeLyricText(activeLine.text).split(' ').filter(Boolean);
     const transcriptWords = normalizeLyricText(transcript).split(' ').filter(Boolean);
@@ -460,7 +683,7 @@ export function PracticePage() {
         advanceManual();
       }
     } else karaokeCandidateRef.current = 0;
-  }, [karaokeMode, currentSong, transcript, activeSectionIndex, activeLineIndex, advanceManual]);
+  }, [karaokeMode, currentSong, transcript, effectiveSectionIndex, effectiveLineIndex, advanceManual]);
 
   const [layout, setLayout] = useState<LayoutState>(() =>
     loadLayout() ?? defaultLayout(window.innerWidth, window.innerHeight));
@@ -497,8 +720,26 @@ export function PracticePage() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const scrollAccumulatorRef = useRef(0);
 
+  // ── M6: auto-scroll guiado por MIDI ────────────────────────────────────
+  // 1) Si hay MIDI sonando, scrollTop se deriva de currentTime / duration.
+  // 2) Si no, cae al rAF / BPM clásico.
   useEffect(() => {
     if (!fullscreen || !manualAutoScroll) return;
+    if (!(midiPlayer.isLoaded && transport === 'playing' && midiPlayer.duration > 0)) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const ratio = Math.min(1, Math.max(0, visualTime / midiPlayer.duration));
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+    container.scrollTop = ratio * maxScroll;
+  }, [
+    fullscreen, manualAutoScroll,
+    midiPlayer.isLoaded, visualTime, midiPlayer.duration, transport,
+  ]);
+
+  // Auto-scroll clásico (rAF + BPM). Se desactiva si MIDI está mandando.
+  useEffect(() => {
+    if (!fullscreen || !manualAutoScroll) return;
+    if (midiPlayer.isLoaded && transport === 'playing') return;
     if (syncScrollWithBpm) {
       const safeBpm = Math.min(240, Math.max(40, bpm));
       const interval = window.setInterval(() => advanceManual(), (60000 / safeBpm) * 4);
@@ -521,17 +762,21 @@ export function PracticePage() {
     };
     frameId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frameId);
-  }, [fullscreen, manualAutoScroll, manualScrollSpeed, syncScrollWithBpm, bpm, advanceManual]);
+  }, [
+    fullscreen, manualAutoScroll, manualScrollSpeed, syncScrollWithBpm, bpm,
+    advanceManual, midiPlayer.isLoaded, transport,
+  ]);
 
+  // Scroll a la línea activa (detection o MIDI).
   useEffect(() => {
     if (!fullscreen || !currentSong) return;
-    const el = lineRefsMap.current.get(`${activeSectionIndex}-${activeLineIndex}`);
+    const el = lineRefsMap.current.get(`${effectiveSectionIndex}-${effectiveLineIndex}`);
     const container = scrollContainerRef.current;
     if (el && container) {
       const top = el.offsetTop - container.clientHeight / 2 + el.clientHeight / 2;
       container.scrollTo({ top, behavior: 'smooth' });
     }
-  }, [fullscreen, currentSong, activeSectionIndex, activeLineIndex]);
+  }, [fullscreen, currentSong, effectiveSectionIndex, effectiveLineIndex]);
 
   const handlePlay = useCallback(() => {
     if (transportRef.current === 'playing' || transportRef.current === 'counting') return;
@@ -575,19 +820,27 @@ export function PracticePage() {
     window.setTimeout(() => handlePlayRef.current(), 60);
   }, [restart]);
 
-  const handleRestart = useCallback(() => {
-    if (countdownRef.current !== null) {
-      window.clearInterval(countdownRef.current);
-      countdownRef.current = null;
+  const handlePause = useCallback(() => {
+    const current = transportRef.current;
+    if (current === 'counting') {
+      if (countdownRef.current !== null) {
+        window.clearInterval(countdownRef.current);
+        countdownRef.current = null;
+      }
+      setCountdown(null);
+      setTransport('idle');
+      return;
     }
-    setCountdown(null);
-    setMetronomePlaying(false);
-    setManualAutoScroll(false);
-    setTransport('idle');
-    restart();
-    if (midiPlayer.isLoaded) midiPlayer.stop();
-    window.setTimeout(() => handlePlayRef.current(), 60);
-  }, [restart]);
+    if (current === 'playing') {
+      setTransport('paused');
+      setMetronomePlaying(false);
+      setManualAutoScroll(false);
+      if (midiPlayerRef.current.isLoaded) {
+        // ⚠️ Requiere `pause()` en useMidiPlayer.
+        midiPlayerRef.current.pause();
+      }
+    }
+  }, []);
 
   const handleTapTempo = useCallback(() => {
     const now = performance.now();
@@ -638,8 +891,6 @@ export function PracticePage() {
     handleRestartRef.current = handleRestart;
   });
 
-  // Ref para que ESC / teclado pueda llamar al closeOverlay actual sin
-  // recrear listeners ni arrastrar closures obsoletos.
   const closeOverlayRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -664,7 +915,6 @@ export function PracticePage() {
   const openSong = async (id: string, setlist: PracticeSetlist | null) => {
     if (midiPlayerRef.current.isLoaded) midiPlayerRef.current.stop();
     await flushPendingBpmSave();
-    // Defensivo: si quedó mic activo de una sesión previa, apagarlo
     if (microphone.isCapturing) {
       if (recorder.isRecording) recorder.stopRecording();
       microphone.stopCapture();
@@ -808,7 +1058,6 @@ export function PracticePage() {
         <span>{currentSong?.artist || '—'} · Tono {currentSong?.key || '—'} · {bpm} BPM</span>
         {activeSetlist && <span className="practice-setlist-chip">Lista: {activeSetlist.name}</span>}
 
-        {/* Barra de toggles de ventanas (reabrir las cerradas) */}
         <div className="practice-window-toggles no-drag" role="toolbar" aria-label="Ventanas de ensayo">
           {WINDOW_TOGGLES
             .filter((t) => !t.requiresTabs || hasTabs)
@@ -893,6 +1142,7 @@ export function PracticePage() {
             {countdown !== null && <span className="transport-countdown">{countdown}</span>}
           </PracticeWindow>
         )}
+
         {practiceVisibility.midi && currentSong && (
           <PracticeWindow
             id="midi"
@@ -904,8 +1154,48 @@ export function PracticePage() {
             minWidth={280}
             minHeight={140}
           >
-            <MidiUploader songId={currentSong.id} />
+            {/* M4: key fuerza re-mount de MidiUploader al cambiar pistas */}
+            {/* M4: key fuerza re-mount de MidiUploader al cambiar pistas */}
+            <MidiTransportPanel
+              midiPlayer={midiPlayer}
+              songId={currentSong.id}
+              songBpm={bpm}
+              onSongBpmChange={updateBpm}
+              totalChords={expectedChords.length}
+              currentChordIndex={effectiveChordIndex}
+              chordLabels={expectedChords.map((c) => c.chord)}
+              syncMode={midiState.syncMode}
+              onSyncModeChange={handleSyncModeChange}
+              anchors={midiState.anchors}
+              onAnchorsChange={(next) => updateMidiState({ anchors: next })}
+              onAddAnchorHere={handleAddAnchorHere}
+              onClearAnchors={handleClearAnchors}
+              tempoScale={midiState.tempoScale}
+              onTempoScaleChange={handleTempoScaleChange}
+              offsetMs={midiState.offsetMs}
+              onOffsetChange={handleOffsetChange}
+              onOpenOffsetWizard={() => setOffsetWizardOpen(true)}
+            />
+            <MidiUploader
+              key={`${currentSong.id}-${midiRefresh}`}
+              songId={currentSong.id}
+              onTracksChange={handleTracksChange}
+            />
           </PracticeWindow>
+        )}
+
+        {/* M-Offset: wizard de calibración (portal a body) */}
+        {offsetWizardOpen && (
+          <MidiOffsetWizard
+            currentOffsetMs={midiState.offsetMs}
+            onApply={handleOffsetChange}
+            onClose={() => setOffsetWizardOpen(false)}
+            micAnalyser={microphone.analyser}
+            micCapturing={microphone.isCapturing}
+            onRequestMic={() => microphone.startCapture()}
+            isPlaying={midiPlayer.isPlaying}
+            onPause={midiPlayer.pause}
+          />
         )}
 
         {/* CANCIÓN */}
@@ -935,7 +1225,7 @@ export function PracticePage() {
                     {section.lines.map((line, lIdx) => line.tab.length > 0 ? null : (
                       <div
                         key={`${sIdx}-${lIdx}`}
-                        className={sIdx === activeSectionIndex && lIdx === activeLineIndex ? 'lyric-line-active' : 'lyric-line'}
+                        className={sIdx === effectiveSectionIndex && lIdx === effectiveLineIndex ? 'lyric-line-active' : 'lyric-line'}
                         ref={(el) => {
                           const key = `${sIdx}-${lIdx}`;
                           if (el) lineRefsMap.current.set(key, el);
@@ -944,9 +1234,19 @@ export function PracticePage() {
                       >
                         <ChordLine
                           line={line}
-                          isActive={sIdx === activeSectionIndex && lIdx === activeLineIndex}
+                          isActive={sIdx === effectiveSectionIndex && lIdx === effectiveLineIndex}
                           matchedChord={lastMatchedChord}
                           sungWords={sungWords}
+                          activeChordIndex={
+                            sIdx === effectiveSectionIndex && lIdx === effectiveLineIndex
+                              ? effectiveChordInLine
+                              : -1
+                          }
+                          chordProgress={
+                            sIdx === effectiveSectionIndex && lIdx === effectiveLineIndex
+                              ? (midiSync?.progress ?? undefined)
+                              : undefined
+                          }
                         />
                       </div>
                     ))}
@@ -987,7 +1287,7 @@ export function PracticePage() {
             <ChordBank
               chords={songChords}
               selectedChord={null}
-              activeChord={expectedChords[activeChordIndex]?.chord ?? null}
+              activeChord={expectedChords[effectiveChordIndex]?.chord ?? null}
               title=""
               dragHandle={false}
               minimized={false}
@@ -1132,9 +1432,9 @@ export function PracticePage() {
             <div className="play-chord-cards">
               <div className="play-chord-card expected">
                 <span>Esperado</span>
-                <strong>{expectedChords[activeChordIndex]?.chord ?? '—'}</strong>
+                <strong>{expectedChords[effectiveChordIndex]?.chord ?? '—'}</strong>
               </div>
-              <div className={`play-chord-card detected${detection.detectedChord === expectedChords[activeChordIndex]?.chord ? ' matched' : ''}`}>
+              <div className={`play-chord-card detected${detection.detectedChord === expectedChords[effectiveChordIndex]?.chord ? ' matched' : ''}`}>
                 <span>Detectado</span>
                 <strong>{detection.detectedChord || '—'}</strong>
               </div>
@@ -1197,6 +1497,12 @@ export function PracticePage() {
                 onChange={(e) => { setSyncScrollWithBpm(e.target.checked); if (e.target.checked) setManualAutoScroll(true); }} />
               <span>⏱️ Sync con BPM (1 línea / 4 tiempos)</span>
             </label>
+            {midiPlayer.isLoaded && (
+              <p className="practice-muted" style={{ fontSize: '0.72rem' }}>
+                Con MIDI cargado y transport=playing, el scroll sigue al MIDI
+                (esta velocidad no aplica).
+              </p>
+            )}
           </PracticeWindow>
         )}
 

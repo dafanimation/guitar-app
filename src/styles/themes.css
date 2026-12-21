@@ -1,0 +1,306 @@
+/* ==========================================================================
+   themes.css · Temas y tokens de color
+   Temas: black (default) · white · clasic · pop · custom
+   ──────────────────────────────────────────────────────────────────────────
+   Cambiar tema:  document.documentElement.dataset.theme = 'pop';
+   Editar custom: bloque [data-theme="custom"] al final.
+   ═══════════════════════════════════════════════════════════════════════════
+   Cada gadget tiene su namespace (--gadget-<id>-*) definido en :root y
+   hereda del tema vía var(--color-*). Se puede sobrescribir por tema:
+     [data-theme="pop"] { --gadget-tuner-accent: #00ff9c; }
+   ========================================================================== */
+
+/* ── BLACK (default · oscuro) ────────────────────────────────────────── */
+:root,
+[data-theme="black"] {
+  --color-bg: #141414;
+  --color-surface: #00a1a1;
+  --color-surface-muted: #20201e;
+  --color-surface-elevated: #262624;
+
+  --color-text: #f5f5f4;
+  --color-text-muted: #b8b4af;
+  --color-text-inverse: #1c1917;
+
+  --color-border: #44403c;
+  --color-border-strong: #57534e;
+
+  --color-brand: #ff00bf;
+  --color-brand-fg: #1c1917;
+  --color-brand-hover: #fbbf24;
+  --color-brand-active: #d97706;
+
+  --color-accent: #60a5fa;
+  --color-accent-fg: #1c1917;
+
+  --color-success: #22c55e;
+  --color-success-fg: #14532d;
+  --color-warning: #f59e0b;
+  --color-warning-fg: #1c1917;
+  --color-danger: #ef4444;
+  --color-danger-fg: #ffffff;
+  --color-info: #60a5fa;
+  --color-info-fg: #1c1917;
+
+  --color-button-bg: var(--color-brand);
+  --color-button-fg: var(--color-brand-fg);
+  --color-button-bg-hover: var(--color-brand-hover);
+  --color-button-bg-active: var(--color-brand-active);
+
+  --shadow-tint: 0, 0, 0;
+}
+
+/* ── WHITE (claro) ──────────────────────────────────────────────────── */
+[data-theme="white"] {
+  --color-bg: #f7f5f0;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1eee8;
+  --color-surface-elevated: #ffffff;
+
+  --color-text: #1c1917;
+  --color-text-muted: #57534e;
+  --color-text-inverse: #f5f5f4;
+
+  --color-border: #d6d3d1;
+  --color-border-strong: #a8a29e;
+
+  --color-brand: #f59e0b;
+  --color-brand-fg: #1c1917;
+  --color-brand-hover: #fbbf24;
+  --color-brand-active: #d97706;
+
+  --color-accent: #1d4ed8;
+  --color-accent-fg: #ffffff;
+
+  --color-success: #16a34a;
+  --color-success-fg: #ffffff;
+  --color-warning: #f59e0b;
+  --color-warning-fg: #1c1917;
+  --color-danger: #dc2626;
+  --color-danger-fg: #ffffff;
+  --color-info: #1d4ed8;
+  --color-info-fg: #ffffff;
+
+  --color-button-bg: var(--color-brand);
+  --color-button-fg: var(--color-brand-fg);
+  --color-button-bg-hover: var(--color-brand-hover);
+  --color-button-bg-active: var(--color-brand-active);
+
+  --shadow-tint: 0, 0, 0;
+}
+
+/* ── CLASIC (sepia) ─────────────────────────────────────────────────── */
+[data-theme="clasic"] {
+  --color-bg: #f3ead7;
+  --color-surface: #fbf4e4;
+  --color-surface-muted: #efe3c8;
+  --color-surface-elevated: #fbf4e4;
+
+  --color-text: #3b2f20;
+  --color-text-muted: #6b5a44;
+  --color-text-inverse: #f3ead7;
+
+  --color-border: #cdbb9c;
+  --color-border-strong: #a68a5b;
+
+  --color-brand: #b45309;
+  --color-brand-fg: #fbf4e4;
+  --color-brand-hover: #d97706;
+  --color-brand-active: #92400e;
+
+  --color-accent: #1e40af;
+  --color-accent-fg: #ffffff;
+
+  --color-success: #15803d;
+  --color-success-fg: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-fg: #fbf4e4;
+  --color-danger: #b91c1c;
+  --color-danger-fg: #ffffff;
+  --color-info: #1e40af;
+  --color-info-fg: #ffffff;
+
+  --color-button-bg: var(--color-brand);
+  --color-button-fg: var(--color-brand-fg);
+  --color-button-bg-hover: var(--color-brand-hover);
+  --color-button-bg-active: var(--color-brand-active);
+
+  --shadow-tint: 60, 40, 20;
+}
+
+/* ── POP (alto contraste · neón) ────────────────────────────────────── */
+[data-theme="pop"] {
+  --color-bg: #1a0a2e;
+  --color-surface: #241142;
+  --color-surface-muted: #2d1a52;
+  --color-surface-elevated: #3d2166;
+
+  --color-text: #f0eaff;
+  --color-text-muted: #b3a8d9;
+  --color-text-inverse: #1a0a2e;
+
+  --color-border: #4c2d7d;
+  --color-border-strong: #6b3fa8;
+
+  --color-brand: #ff6ec7;
+  --color-brand-fg: #1a0a2e;
+  --color-brand-hover: #ff8fd4;
+  --color-brand-active: #e04dad;
+
+  --color-accent: #00e5ff;
+  --color-accent-fg: #1a0a2e;
+
+  --color-success: #00ff9c;
+  --color-success-fg: #1a0a2e;
+  --color-warning: #ffcc00;
+  --color-warning-fg: #1a0a2e;
+  --color-danger: #ff3366;
+  --color-danger-fg: #ffffff;
+  --color-info: #00e5ff;
+  --color-info-fg: #1a0a2e;
+
+  --color-button-bg: var(--color-brand);
+  --color-button-fg: var(--color-brand-fg);
+  --color-button-bg-hover: var(--color-brand-hover);
+  --color-button-bg-active: var(--color-brand-active);
+
+  --shadow-tint: 10, 0, 25;
+}
+
+/* ── CUSTOM (editable) ────────────────────────────────────────────────
+   Parte de BLACK. Edita los valores y activa con dataset.theme='custom'.
+   ────────────────────────────────────────────────────────────────────── */
+[data-theme="custom"] {
+  --color-bg: #171717;
+  --color-surface: #1c1c1a;
+  --color-surface-muted: #20201e;
+  --color-surface-elevated: #262624;
+
+  --color-text: #f5f5f4;
+  --color-text-muted: #b8b4af;
+  --color-text-inverse: #1c1917;
+
+  --color-border: #44403c;
+  --color-border-strong: #57534e;
+
+  --color-brand: #f59e0b;
+  --color-brand-fg: #1c1917;
+  --color-brand-hover: #fbbf24;
+  --color-brand-active: #d97706;
+
+  --color-accent: #60a5fa;
+  --color-accent-fg: #1c1917;
+
+  --color-success: #22c55e;
+  --color-success-fg: #14532d;
+  --color-warning: #f59e0b;
+  --color-warning-fg: #1c1917;
+  --color-danger: #ef4444;
+  --color-danger-fg: #ffffff;
+  --color-info: #60a5fa;
+  --color-info-fg: #1c1917;
+
+  --color-button-bg: var(--color-brand);
+  --color-button-fg: var(--color-brand-fg);
+  --color-button-bg-hover: var(--color-brand-hover);
+  --color-button-bg-active: var(--color-brand-active);
+
+  --shadow-tint: 0, 0, 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   GADGET TOKENS (defaults globales — heredan del tema activo)
+   Sobrescribe en un tema concreto con:
+     [data-theme="pop"] { --gadget-tuner-accent: #00ff9c; }
+   ══════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Transport */
+  --gadget-transport-accent: var(--color-brand);
+  --gadget-transport-fg: var(--color-text);
+  --gadget-transport-muted: var(--color-text-muted);
+  --gadget-transport-bg: var(--color-surface);
+  --gadget-transport-border: var(--color-border);
+
+  /* Metrónomo */
+  --gadget-metronome-accent: var(--color-info);
+  --gadget-metronome-beat-bg: var(--color-surface-muted);
+  --gadget-metronome-beat-active: var(--color-info);
+  --gadget-metronome-beat-downbeat: var(--color-brand);
+  --gadget-metronome-beat-fg: var(--color-text-muted);
+  --gadget-metronome-beat-active-fg: #ffffff;
+  --gadget-metronome-beat-downbeat-fg: var(--color-brand-fg);
+
+  /* Afinador */
+  --gadget-tuner-accent: var(--color-success);
+  --gadget-tuner-in-tune: var(--color-success);
+  --gadget-tuner-close: var(--color-warning);
+  --gadget-tuner-off: var(--color-danger);
+  --gadget-tuner-fg: var(--color-text);
+  --gadget-tuner-muted: var(--color-text-muted);
+  --gadget-tuner-bg: var(--color-surface);
+  --gadget-tuner-border: var(--color-border);
+
+  /* Detector */
+  --gadget-detector-accent: var(--color-brand);
+  --gadget-detector-expected: var(--color-brand);
+  --gadget-detector-detected: var(--color-text-muted);
+  --gadget-detector-matched: var(--color-success);
+  --gadget-detector-energy-low: var(--color-success);
+  --gadget-detector-energy-mid: var(--color-warning);
+  --gadget-detector-energy-high: var(--color-danger);
+  --gadget-detector-fg: var(--color-text);
+  --gadget-detector-muted: var(--color-text-muted);
+  --gadget-detector-bg: var(--color-surface);
+  --gadget-detector-border: var(--color-border);
+
+  /* MIDI */
+  --gadget-midi-accent: var(--color-accent);
+  --gadget-midi-loaded-border: var(--color-success);
+  --gadget-midi-fg: var(--color-text);
+  --gadget-midi-muted: var(--color-text-muted);
+  --gadget-midi-bg: var(--color-surface);
+  --gadget-midi-border: var(--color-border);
+  --gadget-midi-track-enabled: var(--color-accent);
+  --gadget-midi-track-muted: var(--color-text-muted);
+
+  /* Audio */
+  --gadget-audio-accent: var(--color-danger);
+  --gadget-audio-recording: #b91c1c;
+  --gadget-audio-capturing: var(--color-success);
+  --gadget-audio-fg: var(--color-text);
+  --gadget-audio-muted: var(--color-text-muted);
+  --gadget-audio-bg: var(--color-surface);
+  --gadget-audio-border: var(--color-border);
+
+  /* Voz */
+  --gadget-voice-accent: var(--color-accent);
+  --gadget-voice-fg: var(--color-text);
+  --gadget-voice-muted: var(--color-text-muted);
+  --gadget-voice-bg: var(--color-surface);
+  --gadget-voice-border: var(--color-border);
+
+  /* Auto-scroll */
+  --gadget-autoscroll-accent: var(--color-brand);
+  --gadget-autoscroll-fg: var(--color-text);
+  --gadget-autoscroll-muted: var(--color-text-muted);
+  --gadget-autoscroll-bg: var(--color-surface);
+  --gadget-autoscroll-border: var(--color-border);
+
+  /* Chord bank */
+  --gadget-chord-bank-accent: var(--color-brand);
+  --gadget-chord-bank-dot: var(--color-accent);
+  --gadget-chord-bank-dot-stroke: #1d4ed8;
+  --gadget-chord-bank-open: var(--color-success);
+  --gadget-chord-bank-fg: var(--color-text);
+  --gadget-chord-bank-muted: var(--color-text-muted);
+  --gadget-chord-bank-bg: var(--color-surface);
+  --gadget-chord-bank-border: var(--color-border);
+
+  /* Tabs */
+  --gadget-tabs-accent: var(--color-brand);
+  --gadget-tabs-active: var(--color-warning);
+  --gadget-tabs-riff: #fde68a;
+  --gadget-tabs-fg: var(--color-text);
+  --gadget-tabs-bg: color-mix(in srgb, var(--color-bg) 82%, black);
+  --gadget-tabs-border: var(--color-border);
+}

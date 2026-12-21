@@ -1396,3 +1396,514 @@ button.icon-button.icon-button-active {
 .settings-group > .settings-tabs-note + .settings-field {
   margin-top: 4px;
 }
+/* ==========================================================================
+   Afinador · Selector de afinación
+   ========================================================================== */
+.tuner-tuning-row {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border-color);
+}
+.tuner-tuning-row label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted-text);
+  font-weight: 700;
+}
+.tuner-tuning-row select {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--text-color);
+  font-size: 0.82rem;
+}
+.tuner-tuning-desc {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--muted-text);
+  line-height: 1.35;
+}
+/* ==========================================================================
+   Editor de canción · Grid 2 columnas + Tags chips
+   ========================================================================== */
+.editor-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.tag-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 42px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  position: relative;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f59e0b 25%, transparent);
+  color: #f59e0b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.tag-chip button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 0 2px;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  font-weight: 900;
+}
+.tag-chip button:hover { color: #ef4444; }
+.tag-input {
+  flex: 1 1 120px;
+  min-width: 120px;
+  height: 30px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-color);
+  font-size: 0.85rem;
+}
+.tag-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 6px;
+  right: 6px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-color);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.tag-suggestions button {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+}
+.tag-suggestions button:hover {
+  background: #f59e0b;
+  color: #1c1917;
+  border-color: #f59e0b;
+}
+@media (max-width: 900px) {
+  .editor-grid-2 { grid-template-columns: 1fr; }
+}
+/* ==========================================================================
+   F3 · SongPicker + Library tabs + Sidebar + SetlistModal + Preview search
+   ========================================================================== */
+
+/* ── SongPicker ─────────────────────────────────────────────────────── */
+.song-picker { display: flex; flex-direction: column; gap: 10px; }
+.song-picker-search input {
+  width: 100%; height: 42px; padding: 0 12px;
+  border: 1px solid var(--border-color); border-radius: 8px;
+  background: var(--surface-muted); color: var(--text-color); font-size: 0.9rem;
+}
+.song-picker-search input:focus { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.song-picker-controls {
+  display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 0.82rem;
+}
+.song-picker-controls label {
+  display: inline-flex; align-items: center; gap: 6px; color: var(--muted-text);
+}
+.song-picker-controls select {
+  height: 30px; padding: 0 6px;
+  border: 1px solid var(--border-color); border-radius: 6px;
+  background: var(--surface-muted); color: var(--text-color); font-size: 0.82rem;
+}
+.song-picker-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.song-picker-tag {
+  padding: 3px 8px; border-radius: 999px;
+  background: var(--surface-muted); border: 1px solid var(--border-color);
+  color: var(--text-color); font-size: 0.75rem; font-weight: 700; cursor: pointer;
+}
+.song-picker-tag:hover { border-color: #f59e0b; }
+.song-picker-tag.active { background: #f59e0b; border-color: #f59e0b; color: #1c1917; }
+.song-picker-tag-clear {
+  background: transparent; color: var(--muted-text);
+  border: 1px dashed var(--border-color);
+  padding: 3px 8px; font-size: 0.72rem; border-radius: 999px;
+}
+.song-picker-empty { padding: 20px; text-align: center; color: var(--muted-text); }
+.song-picker-group {
+  border: 1px solid var(--border-color); border-radius: 10px;
+  overflow: hidden; background: var(--surface-color);
+}
+.song-picker-group + .song-picker-group { margin-top: 8px; }
+.song-picker-group-header {
+  display: flex; align-items: center; gap: 8px; padding: 0;
+  background: var(--surface-muted); border-bottom: 1px solid var(--border-color);
+}
+.song-picker-group-header .group-collapse {
+  background: transparent; color: var(--muted-text); border: 0;
+  padding: 8px 10px; font-size: 0.7rem; cursor: pointer;
+}
+.song-picker-group-header .group-label {
+  flex: 1; display: flex; align-items: center; gap: 6px;
+  padding: 8px 12px 8px 4px;
+  background: transparent; color: var(--text-color); border: 0;
+  text-align: left; font-size: 0.9rem; cursor: pointer;
+}
+.song-picker-group-header .group-label small { color: var(--muted-text); font-weight: 400; }
+.song-picker-group-header .group-label:hover { color: #f59e0b; }
+.song-picker-list { list-style: none; margin: 0; padding: 0; }
+.song-picker-item {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid var(--border-color);
+  background: transparent; color: var(--text-color); text-align: left; cursor: pointer;
+  font-size: 0.85rem;
+}
+.song-picker-item:last-child { border-bottom: 0; }
+.song-picker-item:hover { background: color-mix(in srgb, #f59e0b 6%, transparent); }
+.song-picker-item.selected { background: color-mix(in srgb, #f59e0b 20%, transparent); }
+.song-picker-item.active { background: color-mix(in srgb, #f59e0b 12%, transparent); border-left: 3px solid #f59e0b; }
+.song-picker-item input[type="checkbox"] { width: 18px; height: 18px; pointer-events: none; }
+.song-picker-item-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.song-picker-item-meta { font-size: 0.72rem; color: var(--muted-text); }
+
+/* ── Library page rework ────────────────────────────────────────────── */
+.library-page { max-width: 1400px; margin: 0 auto; }
+.library-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.library-tabs {
+  display: flex; align-items: stretch; gap: 0;
+  border-bottom: 1px solid var(--border-color);
+  margin: 16px 0 8px; overflow-x: auto;
+}
+.library-tab {
+  padding: 8px 14px; background: transparent; color: var(--muted-text);
+  border: 0; font-weight: 700; font-size: 0.85rem; white-space: nowrap; cursor: pointer;
+}
+.library-tab:hover { color: var(--text-color); }
+.library-tab-wrapper {
+  display: flex; align-items: center;
+  border-bottom: 3px solid transparent;
+}
+.library-tab-wrapper.active {
+  border-bottom-color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 10%, transparent);
+}
+.library-tab-wrapper.active .library-tab { color: var(--text-color); }
+.library-tab.active { color: var(--text-color); border-bottom: 3px solid #f59e0b; }
+.library-tab-close {
+  padding: 4px 6px; background: transparent; color: var(--muted-text);
+  border: 0; font-size: 0.72rem; cursor: pointer; font-weight: 900;
+}
+.library-tab-close:hover { color: #ef4444; }
+
+.library-content {
+  display: grid; grid-template-columns: 240px 1fr; gap: 16px; margin-top: 16px;
+}
+.library-sidebar { display: flex; flex-direction: column; gap: 12px; }
+.library-sidebar-section {
+  border: 1px solid var(--border-color); border-radius: 10px;
+  overflow: hidden; background: var(--surface-color);
+}
+.library-sidebar-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: var(--surface-muted);
+  border-bottom: 1px solid var(--border-color); font-size: 0.85rem;
+}
+.library-sidebar-header button {
+  padding: 2px 8px; background: #f59e0b; color: #1c1917;
+  border: 0; border-radius: 4px; font-size: 0.9rem; font-weight: 900;
+  cursor: pointer; line-height: 1;
+}
+.library-sidebar-list {
+  list-style: none; margin: 0; padding: 4px 0;
+  max-height: 50vh; overflow-y: auto;
+}
+.sidebar-item-wrapper { display: flex; align-items: center; gap: 2px; padding-right: 4px; }
+.sidebar-item {
+  flex: 1; display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; padding: 6px 10px; background: transparent; color: var(--text-color);
+  border: 0; text-align: left; cursor: pointer; font-size: 0.82rem;
+  border-radius: 6px; margin: 1px 4px;
+}
+.sidebar-item:hover { background: var(--surface-muted); }
+.sidebar-item.active { background: color-mix(in srgb, #f59e0b 20%, transparent); color: #f59e0b; font-weight: 700; }
+.sidebar-item small { color: var(--muted-text); font-size: 0.7rem; }
+.sidebar-item.sidebar-tag { font-style: italic; }
+.sidebar-item-action {
+  width: 24px; height: 24px; padding: 0;
+  background: transparent; color: var(--muted-text);
+  border: 0; font-size: 0.72rem; border-radius: 4px; cursor: pointer;
+}
+.sidebar-item-action:hover { background: var(--surface-muted); color: var(--text-color); }
+.sidebar-item-action.danger:hover { color: #ef4444; }
+.library-main { min-width: 0; }
+
+/* ── Setlists en biblioteca ─────────────────────────────────────────── */
+.library-setlists {
+  margin-top: 32px; padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.library-setlists-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.library-setlists-header h2 { margin: 0; }
+.library-setlist-list { display: grid; gap: 8px; }
+.library-setlist-card {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; border: 1px solid var(--border-color);
+  border-radius: 10px; background: var(--surface-color);
+}
+.library-setlist-info { display: flex; flex-direction: column; gap: 2px; }
+.library-setlist-info span { font-size: 0.75rem; color: var(--muted-text); }
+.library-setlist-actions { display: flex; gap: 4px; }
+.library-setlist-actions button {
+  padding: 4px 10px; font-size: 0.78rem;
+  background: var(--surface-muted); color: var(--text-color);
+  border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer;
+}
+.library-setlist-actions button:hover { border-color: #f59e0b; }
+
+/* ── Setlist modal (con SongPicker) ─────────────────────────────────── */
+.setlist-modal { max-width: 720px; }
+.setlist-modal-picker {
+  max-height: 50vh; overflow-y: auto; padding: 8px;
+  border: 1px solid var(--border-color); border-radius: 8px;
+  background: var(--surface-muted);
+}
+.setlist-modal-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.setlist-selected-count {
+  color: var(--muted-text); font-size: 0.82rem; font-weight: 700;
+}
+
+/* ── Preview search en Ensayo ───────────────────────────────────────── */
+.practice-search { margin: 8px 0 12px; }
+.practice-search input {
+  width: 100%; max-width: 420px; height: 38px; padding: 0 12px;
+  border: 1px solid var(--border-color); border-radius: 8px;
+  background: var(--surface-muted); color: var(--text-color); font-size: 0.88rem;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .library-content { grid-template-columns: 1fr; }
+  .library-sidebar { flex-direction: row; flex-wrap: wrap; }
+  .library-sidebar-section { flex: 1 1 240px; }
+}
+/* ==========================================================================
+   Tags registry · dropdown en editor al enfocar
+   ========================================================================== */
+.sidebar-item.sidebar-tag {
+  font-style: normal;
+  color: var(--text-color);
+}
+.sidebar-item.sidebar-tag::before {
+  content: '#';
+  color: var(--muted-text);
+  margin-right: 4px;
+  font-weight: 400;
+}
+/* ==========================================================================
+   Afinador v3 · Luz verde/roja + prompt "Toca para reanudar"
+   ========================================================================== */
+
+/* Luz verde pulsante (ya existe .tuner-dot en versiones previas; reafirmo) */
+.tuner-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 12px #22c55e;
+  animation: tuner-pulse 1.4s ease-in-out infinite;
+}
+
+/* Luz roja estática (inactivo / pausado) */
+.tuner-dot-off {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}
+
+@keyframes tuner-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Prompt grande de reanudación */
+.tuner-resume-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px dashed #ef4444;
+  border-radius: 10px;
+  background: color-mix(in srgb, #ef4444 8%, var(--surface-muted));
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.tuner-resume-prompt:hover {
+  background: color-mix(in srgb, #ef4444 14%, var(--surface-muted));
+}
+.tuner-resume-prompt strong {
+  color: #ef4444;
+  font-size: 0.9rem;
+}
+.tuner-resume-prompt span:not(.tuner-dot-off) {
+  font-size: 0.75rem;
+  color: var(--muted-text);
+}
+.tuner-resume-prompt .tuner-dot-off {
+  margin-bottom: 2px;
+}
+/* ==========================================================================
+   Ensayo v5.2 · Barra de toggles de ventanas
+   ========================================================================== */
+.practice-window-toggles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  margin-right: 8px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-color) 85%, transparent);
+  border: 1px solid var(--border-color);
+}
+.practice-window-toggles .icon-button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .practice-overlay-header > span { display: none; }
+  .practice-window-toggles .icon-button { min-width: 24px; height: 24px; font-size: 0.7rem; }
+}
+/* ==========================================================================
+   MIDI backing track (M1/M2)
+   ========================================================================== */
+.midi-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+.midi-uploader-compact { padding: 4px; gap: 4px; }
+.midi-uploader-loaded { border-color: #22c55e; }
+.midi-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.midi-summary strong { font-size: 0.88rem; }
+.midi-tracks-preview summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+.midi-tracks-preview ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.75rem;
+}
+.midi-tracks-preview li { padding: 2px 0; }
+.midi-tracks-preview li small { color: var(--muted-text); }
+.chord-token {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 2.2ch;
+  padding-bottom: 4px;
+}
+
+/* M5: barra fina bajo el acorde */
+.chord-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chord-progress-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent, #7c3aed), var(--accent-2, #22d3ee));
+  border-radius: inherit;
+  transition: width 80ms linear; /* suaviza el salto entre frames */
+}
+
+.chord-line.active .chord-token.active .chord-token-label {
+  color: var(--accent, #7c3aed);
+  font-weight: 700;
+}
+.chord-token.matched .chord-token-label { color: #22c55e; }
+.chord-marker {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.chord-marker.chord-active {
+  color: var(--accent, #7c3aed);
+  font-weight: 700;
+}
+
+/* Barra fina de duración bajo el acorde activo */
+.chord-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chord-progress-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent, #7c3aed), var(--accent-2, #22d3ee));
+  border-radius: inherit;
+  transition: width 80ms linear;
+}

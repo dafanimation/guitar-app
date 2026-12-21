@@ -1,0 +1,276 @@
+/* ==========================================================================
+   components.css · Piezas UI genéricas reutilizables
+   (icon-button, song-card, chip, floating-window, empty-state, success)
+   ========================================================================== */
+
+/* ── Layout raíz ─────────────────────────────────────────────────────── */
+.app-shell {
+  min-height: 100vh;
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Topbar ──────────────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--topbar-height);
+  padding: var(--space-3) var(--space-5);
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  border-bottom: 1px solid var(--color-border);
+}
+.brand { font-weight: 800; letter-spacing: var(--letter-spacing-tight); }
+.topbar a { color: var(--color-text-muted); text-decoration: none; }
+.topbar nav { display: flex; gap: var(--space-5); order: 3; width: 100%; }
+.topbar nav a {
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border-bottom: 3px solid transparent;
+}
+.topbar nav a.active { color: var(--color-text); border-bottom-color: var(--color-brand); }
+.sync-bar { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+
+/* ── Page container ──────────────────────────────────────────────────── */
+main { width: 100%; max-width: var(--content-max); margin: 0 auto; }
+main:has(.song-edit-page), main:has(.song-viewer) { max-width: none; margin: 0; }
+.page { padding: var(--space-8) var(--space-7); }
+.page-heading { display: flex; align-items: end; justify-content: space-between; gap: var(--space-4); }
+
+/* ── Empty state ─────────────────────────────────────────────────────── */
+.empty-state {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-7);
+  padding: var(--space-8) var(--space-6);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-2xl);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.empty-state strong { color: var(--color-text); }
+
+/* ── Song card ───────────────────────────────────────────────────────── */
+.song-list { display: grid; gap: var(--space-3); margin-top: var(--space-7); }
+.song-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--motion-fast) var(--ease-standard);
+}
+.song-card:hover { border-color: var(--color-brand); }
+
+/* ── Library actions ────────────────────────────────────────────────── */
+.library-actions { display: flex; gap: var(--space-2); }
+.paste-text-button { background: var(--color-surface-muted); color: var(--color-text); border: 1px solid var(--color-border); }
+
+/* ── Success message ────────────────────────────────────────────────── */
+.success-message {
+  position: fixed;
+  right: var(--space-6);
+  bottom: 92px;
+  z-index: var(--z-header);
+  max-width: 360px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-success);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ── Chip genérico ───────────────────────────────────────────────────── */
+.practice-setlist-chip {
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-brand) 25%, transparent);
+  color: var(--color-brand);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ── IconButton ─────────────────────────────────────────────────────── */
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-md);
+  height: var(--control-md);
+  padding: 0 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-button-bg);
+  color: var(--color-button-fg);
+  font-weight: var(--font-weight-black);
+  font-size: 1rem;
+  line-height: 1;
+  border: 0;
+  cursor: pointer;
+}
+.icon-button:hover { filter: brightness(0.95); }
+.icon-button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+button.icon-button.icon-button-active,
+.icon-button-active {
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+}
+.icon-button::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-2);
+  background: rgba(0, 0, 0, 0.9);
+  color: #fff;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  z-index: var(--z-tooltip);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease-standard);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.icon-button:hover::after,
+.icon-button:focus-visible::after { opacity: 1; }
+.icon-button .icon-button-icon { display: inline-block; }
+
+@media (max-width: 600px) {
+  .icon-button::after { display: none; }
+  .icon-button { min-width: var(--control-sm); height: var(--control-sm); }
+}
+
+/* ── Floating window (base para Rnd) ────────────────────────────────── */
+.floating-window {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 45%, var(--color-border));
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.window-drag-handle { cursor: move; user-select: none; }
+.floating-window > aside,
+.floating-window > .chord-bank {
+  width: 100%; height: 100%; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.floating-window header.window-drag-handle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  z-index: 5;
+}
+.floating-window header.window-drag-handle strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+/* ── Botones comunes ────────────────────────────────────────────────── */
+.practice-primary {
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+}
+.record-button { background: var(--color-danger); color: var(--color-danger-fg); }
+.record-button.recording { background: var(--gadget-audio-recording); }
+.practice-error { margin: 0; color: #fca5a5; }
+.practice-muted { margin: 0; color: var(--color-text-muted); }
+
+/* ── Capture status (micrófono activo) ─────────────────────────────── */
+.capture-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: #86efac;
+  font-size: var(--font-size-sm);
+}
+.capture-status span {
+  width: 8px; height: 8px; border-radius: var(--radius-full);
+  background: var(--gadget-audio-capturing);
+  box-shadow: 0 0 12px var(--gadget-audio-capturing);
+}
+
+/* ── Recording player ───────────────────────────────────────────────── */
+.recording-player { width: 100%; display: grid; gap: var(--space-2); color: var(--color-text-muted); }
+.recording-player audio { width: 100%; }
+
+/* ── Mobile header / dropdown ───────────────────────────────────────── */
+.song-header.song-header-mobile {
+  height: var(--header-height);
+  min-height: var(--header-height);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px 40px;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  position: relative;
+  z-index: 35;
+  overflow: visible;
+}
+.song-header-mobile .song-heading { min-width: 0; overflow: hidden; }
+.song-header-mobile .song-heading h1 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-base);
+  margin: 0;
+}
+.mobile-header-menu, .mobile-play-button, .mobile-back-button {
+  width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center;
+}
+.mobile-back-button {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.mobile-play-button.active { background: var(--color-brand); }
+.mobile-header-dropdown {
+  position: absolute;
+  top: 46px;
+  right: var(--space-2);
+  z-index: 50;
+  min-width: 220px;
+  display: grid;
+  gap: 6px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+.mobile-header-dropdown button {
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+/* ── Song viewer state ──────────────────────────────────────────────── */
+.viewer-state { min-height: 50vh; display: grid; place-content: center; text-align: center; }
+.viewer-state a { color: var(--color-brand); }

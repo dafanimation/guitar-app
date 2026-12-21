@@ -1,0 +1,41 @@
+/* ==========================================================================
+   gadgets/transport.css · Ventana Transport (Play/Pause/Restart/Nav)
+   Namespace: --gadget-transport-*
+   ========================================================================== */
+.practice-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.practice-transport button {
+  padding: 6px 10px;
+  font-size: var(--font-size-xs);
+  min-width: var(--control-sm);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-bold);
+  transition: border-color var(--motion-fast) var(--ease-standard),
+              background-color var(--motion-fast) var(--ease-standard);
+}
+.practice-transport button:hover:not(:disabled) { border-color: var(--gadget-transport-accent); }
+.practice-transport button.practice-primary {
+  background: var(--gadget-transport-accent);
+  color: var(--color-brand-fg);
+  border-color: var(--gadget-transport-accent);
+}
+.practice-transport .transport-countdown {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--gadget-transport-accent);
+  min-width: 40px;
+  text-align: center;
+  margin-left: var(--space-1);
+}
+.practice-transport-state {
+  font-size: var(--font-size-xs);
+  color: var(--gadget-transport-muted);
+  margin-left: auto;
+}

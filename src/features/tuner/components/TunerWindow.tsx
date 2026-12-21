@@ -1,13 +1,19 @@
 // ============================================================================
-// GuitarAPP · Ventana de afinador (autónoma + selector de afinación)
+// GuitarAPP · Ventana de afinador (autónoma + selector afinación + auto-pausa)
 // Ubicación: src/features/tuner/components/TunerWindow.tsx
-// v2.2.0
-// Cambios:
-//   · Selector de afinación desde SettingsContext (persistido).
-//   · Cuerdas y tonos de referencia leídos de `tunings.ts`.
-//   · Leyenda con la descripción de la afinación activa.
+// v3.0.0
+// Cambios v3:
+//   · paused arranca en true → el afinador entra inactivo por defecto.
+//   · Transición micro off→on reanuda automáticamente (si el usuario acaba
+//     de activar el micrófono, empieza a escuchar).
+//   · Auto-pausa tras 30 s sin señal (frequency === null).
+//   · Al pulsar en zona neutral de la ventana se reanuda y reinicia el
+//     contador de inactividad.
+//   · Luz de estado: verde pulsante cuando escuchando, roja cuando inactivo.
+//   · Prompt visible "Micrófono inactivo · Toca para reanudar" cuando está
+//     pausado con micrófono activo.
 // ============================================================================
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { usePitchDetector } from '@/features/tuner/hooks/usePitchDetector';
 import { TunerDisplay } from '@/features/tuner/components/TunerDisplay';
 import { useSettings } from '@/features/settings/SettingsContext';
@@ -21,19 +27,78 @@ interface TunerWindowProps {
   onStop: () => void;
 }
 
+const INACTIVITY_MS = 30000;
+const TICK_MS = 1000;
+
 export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: TunerWindowProps) {
   const { tunerTuning, setTunerTuning } = useSettings();
   const tuning = getTuning(tunerTuning);
 
-  const [paused, setPaused] = useState(false);
-  const detection = usePitchDetector(analyser, isCapturing && !paused);
+  // Pausa local del detector. Arranca en true (inactivo por defecto).
+  const [paused, setPaused] = useState(true);
+  const isListening = isCapturing && !paused;
+
+  const detection = usePitchDetector(analyser, isListening);
   const contextRef = useRef<AudioContext | null>(null);
   const [playingNote, setPlayingNote] = useState<string | null>(null);
 
+  // ── Transición isCapturing: arranca/para la escucha ──────────────────
+  // Solo reanudamos en una transición REAL false→true (el usuario acaba
+  // de activar el micro). Si el micro ya estaba activo al montar, paused
+  // sigue true (afinador entra inactivo por defecto).
+  const prevCapturingRef = useRef(isCapturing);
   useEffect(() => {
-    if (!isCapturing) setPaused(false);
+    const prev = prevCapturingRef.current;
+    prevCapturingRef.current = isCapturing;
+
+    if (!isCapturing) {
+      // Micro apagado → el afinador queda pausado
+      setPaused(true);
+      return;
+    }
+    if (!prev && isCapturing) {
+      // Transición off→on → empezar a escuchar
+      setPaused(false);
+    }
   }, [isCapturing]);
 
+  // ── Auto-pausa tras INACTIVITY_MS sin señal ──────────────────────────
+  const lastSignalRef = useRef<number>(0);
+
+  // Actualizar el timestamp de última señal cuando el pitch detector devuelve algo
+  useEffect(() => {
+    if (detection.frequency !== null) {
+      lastSignalRef.current = Date.now();
+    }
+  }, [detection.frequency]);
+
+  // Arrancar/parar el watchdog
+  useEffect(() => {
+    if (!isListening) {
+      // En pausa: reset del timestamp
+      lastSignalRef.current = 0;
+      return;
+    }
+    // Al empezar a escuchar, inicializar el contador
+    lastSignalRef.current = Date.now();
+    const interval = window.setInterval(() => {
+      if (lastSignalRef.current > 0 && Date.now() - lastSignalRef.current >= INACTIVITY_MS) {
+        setPaused(true);
+      }
+    }, TICK_MS);
+    return () => window.clearInterval(interval);
+  }, [isListening]);
+
+  // ── Click en zona neutral de la ventana → reanudar si estaba pausado ─
+  const handleWindowClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (!isCapturing || !paused) return;
+    const target = e.target as HTMLElement;
+    // No reanudar si el click viene de un control interactivo
+    if (target.closest('button, select, input, option, label, a, textarea')) return;
+    setPaused(false);
+  };
+
+  // ── Tono de referencia ───────────────────────────────────────────────
   const playReference = useCallback((label: string, freq: number) => {
     try {
       const ctx = contextRef.current ?? new AudioContext();
@@ -57,7 +122,7 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
   }, []);
 
   return (
-    <div className="tuner-window">
+    <div className="tuner-window" onClick={handleWindowClick}>
 
       {/* Selector de afinación */}
       <div className="tuner-tuning-row">
@@ -75,6 +140,7 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
         <p className="tuner-tuning-desc">{tuning.description}</p>
       </div>
 
+      {/* Toolbar con estado + botones */}
       <div className="tuner-toolbar">
         {!isCapturing ? (
           <button type="button" className="practice-primary" onClick={onStart}>
@@ -82,14 +148,10 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
           </button>
         ) : (
           <>
-            {paused ? (
-              <span className="tuner-status-off">⏸ Detector en pausa</span>
-            ) : (
-              <span className="tuner-status-on">
-                <span className="tuner-dot" aria-hidden="true" />
-                Escuchando
-              </span>
-            )}
+            <span className={isListening ? 'tuner-status-on' : 'tuner-status-off'}>
+              <span className={isListening ? 'tuner-dot' : 'tuner-dot-off'} aria-hidden="true" />
+              {isListening ? 'Escuchando' : 'Detector en pausa'}
+            </span>
             <button type="button" onClick={() => setPaused((p) => !p)}>
               {paused ? '▶ Reanudar afinador' : '⏸ Pausar afinador'}
             </button>
@@ -102,6 +164,26 @@ export function TunerWindow({ analyser, isCapturing, error, onStart, onStop }: T
       </div>
 
       {error && <p className="practice-error">{error}</p>}
+
+      {/* Prompt grande de reanudación cuando está pausado con micro activo */}
+      {paused && isCapturing && (
+        <div
+          className="tuner-resume-prompt"
+          role="button"
+          tabIndex={0}
+          onClick={() => setPaused(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setPaused(false);
+            }
+          }}
+        >
+          <span className="tuner-dot-off" aria-hidden="true" />
+          <strong>Micrófono inactivo</strong>
+          <span>Toca para reanudar</span>
+        </div>
+      )}
 
       <TunerDisplay detection={detection} tuning={tuning} />
 

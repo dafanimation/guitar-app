@@ -1,0 +1,101 @@
+/* ==========================================================================
+   gadgets/chord-bank.css · Banco de acordes + diagramas SVG
+   Namespace: --gadget-chord-bank-*
+   ========================================================================== */
+
+.chord-bank {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--gadget-chord-bank-bg);
+}
+.chord-bank-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px;
+}
+.chord-bank-right {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  align-content: start;
+  gap: 10px;
+  width: 100%;
+}
+.chord-bank-top {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 10px;
+  border-bottom: 1px solid var(--gadget-chord-bank-border);
+}
+.chord-bank-mobile {
+  width: calc(100vw - 24px);
+  max-height: 34vh;
+  margin: var(--space-2) auto;
+  border: 1px solid var(--gadget-chord-bank-border);
+  border-radius: var(--radius-2xl);
+}
+
+.chord-diagram {
+  position: relative;
+  min-width: 105px;
+  min-height: 126px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--gadget-chord-bank-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-muted);
+}
+.chord-diagram.highlighted {
+  border-color: var(--gadget-chord-bank-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gadget-chord-bank-accent) 25%, transparent);
+}
+.chord-diagram-name { font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); color: var(--gadget-chord-bank-fg); }
+.chord-diagram svg { width: 100%; height: auto; max-width: 150px; max-height: 105px; }
+
+.chord-string { stroke: var(--gadget-chord-bank-muted); stroke-width: 1.4; }
+.chord-fret { stroke: var(--gadget-chord-bank-fg); stroke-width: 1.2; }
+.chord-dot { fill: var(--gadget-chord-bank-dot); stroke: var(--gadget-chord-bank-dot-stroke); }
+.chord-open { fill: var(--color-surface-muted); stroke: var(--gadget-chord-bank-open); stroke-width: 2; }
+.chord-finger,
+.chord-symbol,
+.chord-base-fret {
+  fill: var(--gadget-chord-bank-fg);
+  font-family: var(--font-family-base);
+  font-size: 9px;
+  font-weight: 800;
+}
+.chord-finger { fill: #ffffff; }
+
+.chord-variation-button {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  min-width: var(--control-md);
+  padding: 3px 6px;
+  border: 1px solid var(--gadget-chord-bank-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.68rem;
+}
+.chord-diagram-unknown { min-height: 100px; place-content: center; color: var(--gadget-chord-bank-muted); }
+
+/* Encabezados h4 en ventana de acordes */
+.practice-acordes-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.practice-acordes-body .chord-bank { flex: 1 1 auto; min-height: 0; }
+.practice-acordes-body .chord-bank > header { display: none; }
+.practice-acordes-body .chord-bank-content { height: 100%; }

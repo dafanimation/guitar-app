@@ -5,7 +5,8 @@
  * Mejoras:  */
 /** Main application shell with a minimal route table and navigation. */
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+/* import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'; */
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/AuthContext';
 import { SyncStatus } from '@/features/sync/components/SyncStatus';
 import { useSync } from '@/features/sync/SyncContext';
@@ -57,7 +58,7 @@ export function App() {
   }, [syncNow, userId]);
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <div className="app-shell">
         <header className="topbar">
           <NavLink className="brand" to="/library">GuitarAPP</NavLink>
@@ -107,6 +108,6 @@ export function App() {
           <SettingsFloatingMenu />
         </Suspense>
       </div>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

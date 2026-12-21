@@ -1,0 +1,114 @@
+/* ==========================================================================
+   settings.css · Drawer de configuración + setlist modal
+   ========================================================================== */
+
+.settings-fab {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: calc(var(--z-settings) - 5);
+  width: var(--control-xl);
+  height: var(--control-xl);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-xl);
+}
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-settings);
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.42);
+}
+.settings-drawer {
+  width: min(380px, calc(100vw - 24px));
+  max-height: 100vh;
+  height: 100%;
+  padding: var(--space-5) var(--space-5) 96px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.24);
+}
+.settings-drawer-header { display: flex; align-items: start; justify-content: space-between; margin-bottom: var(--space-5); }
+.settings-drawer-header h2 { margin: 0; }
+.settings-close {
+  width: 38px; height: 38px; padding: 0;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+}
+.settings-group { margin: 0 0 var(--space-5); padding: 0; border: 0; }
+.settings-group legend,
+.settings-field > span { display: block; margin-bottom: 10px; font-weight: 750; }
+.settings-section-title {
+  margin: var(--space-6) 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.settings-option {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.settings-option.active {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+}
+.settings-field { display: grid; gap: var(--space-2); margin: 0 0 var(--space-5); }
+.settings-field select,
+.settings-field input[type="range"] { width: 100%; }
+.settings-field select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 10px var(--space-3);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.settings-field input[type="range"] { accent-color: var(--color-brand); }
+.settings-switch-row { grid-template-columns: 1fr auto; align-items: center; }
+.settings-switch-row > span { margin: 0; }
+.settings-switch-row input[type="checkbox"] { width: 42px; height: 24px; accent-color: var(--color-brand); }
+.settings-reset { width: 100%; background: transparent; color: var(--color-text); border: 1px solid var(--color-border); }
+
+/* Setlist modal reutiliza .paste-modal */
+.setlist-modal { max-width: 720px; }
+.setlist-modal-picker {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+.setlist-modal-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+}
+.setlist-selected-count { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
+
+@media (max-width: 600px) {
+  .settings-fab { right: var(--space-3); bottom: var(--space-3); }
+  .settings-overlay { align-items: flex-end; }
+  .settings-drawer {
+    width: 100%;
+    height: min(84vh, 640px);
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-3xl) var(--radius-3xl) 0 0;
+  }
+}

@@ -21,6 +21,7 @@ export interface PracticeVisibility {
   autoscroll: boolean;
   voice: boolean;
   tuner: boolean;
+  midi: boolean;
 }
 
 export type PracticeWindowId = keyof PracticeVisibility;
@@ -88,6 +89,7 @@ const DEFAULT_PRACTICE_VISIBILITY: PracticeVisibility = {
   autoscroll: true,
   voice: true,
   tuner: true,
+  midi: true,
 };
 
 const DEFAULT_SETTINGS: SettingsState = {
@@ -131,6 +133,7 @@ function loadPracticeVisibility(parsed: unknown): PracticeVisibility {
     autoscroll: pv.autoscroll !== false,
     voice: pv.voice !== false,
     tuner: pv.tuner !== false,
+    midi: pv.midi !== true,
   };
 }
 

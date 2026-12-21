@@ -69,7 +69,6 @@ export function SongViewerPage() {
   const [playMode, setPlayMode] = useState(false);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const [karaokeMode, setKaraokeMode] = useState(false);
-  const [sungWords, setSungWords] = useState<string[]>([]);
 
   const [manualAutoScroll, setManualAutoScroll] = useState(false);
   const [manualScrollSpeed, setManualScrollSpeed] = useState(30);
@@ -114,8 +113,9 @@ export function SongViewerPage() {
   const tabsContainerRef = useRef<HTMLElement | null>(null);
   const scrollContainerRef = useRef<HTMLElement | null>(null);
   const scrollAccumulatorRef = useRef<number>(0);
-  const tapTimesRef = useRef<number[]>([]);
-  const karaokeCandidateRef = useRef<number>(0);
+  const [sungWords, setSungWords] = useState<string[]>([]);
+  const karaokeCandidateRef = useRef(0);
+  const tapTimesRef = useRef<number[]>([]);   // ← AÑADIR
 
   // ── Settings ─────────────────────────────────────────────────────────
   const {

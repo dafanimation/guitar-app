@@ -1,0 +1,95 @@
+/* ==========================================================================
+   gadgets/detector.css · Detector de acordes (cards, energía, tuning controls)
+   Namespace: --gadget-detector-*
+   ========================================================================== */
+
+.play-chord-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); width: 100%; }
+.play-chord-card {
+  border: 1px solid var(--gadget-detector-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-2) 10px;
+  background: var(--color-surface-muted);
+  min-width: 0;
+}
+.play-chord-card span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  color: var(--gadget-detector-muted);
+}
+.play-chord-card strong {
+  display: block;
+  font-size: 1.55rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play-chord-card.expected {
+  border-color: var(--gadget-detector-expected);
+  background: color-mix(in srgb, var(--gadget-detector-expected) 14%, var(--color-surface-muted));
+}
+.play-chord-card.detected.matched {
+  border-color: var(--gadget-detector-matched);
+  background: color-mix(in srgb, var(--gadget-detector-matched) 14%, var(--color-surface-muted));
+}
+.play-chord-card.detected.matched strong { color: var(--gadget-detector-matched); }
+
+.play-confidence { width: 100%; height: 5px; overflow: hidden; border-radius: var(--radius-full); background: var(--color-surface-muted); }
+.play-confidence span { display: block; height: 100%; background: var(--gadget-detector-matched); }
+
+.play-energy,
+.play-energy-block {
+  width: 100%;
+  padding: var(--space-2) 10px;
+  border: 1px solid var(--gadget-detector-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.play-energy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--gadget-detector-muted);
+}
+.play-energy > div,
+.play-energy-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+  overflow: hidden;
+}
+.play-energy > div > i,
+.play-energy-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg,
+    var(--gadget-detector-energy-low),
+    var(--gadget-detector-energy-mid),
+    var(--gadget-detector-energy-high));
+  transition: width 0.08s linear;
+}
+.play-energy-block .audio-spectrum { width: 100%; height: 86px; display: block; }
+
+.play-tuning-controls {
+  display: grid;
+  gap: 6px;
+  padding-top: var(--space-1);
+  border-top: 1px dashed var(--gadget-detector-border);
+}
+.play-tuning-controls label {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--gadget-detector-muted);
+}
+.play-tuning-controls input[type="range"] { width: 100%; accent-color: var(--gadget-detector-accent); }

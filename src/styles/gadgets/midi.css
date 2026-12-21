@@ -1,0 +1,508 @@
+/* ==========================================================================
+   gadgets/midi.css · Uploader + lista de pistas togglables (M4)
+   Namespace: --gadget-midi-*
+   ========================================================================== */
+
+.midi-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+.midi-uploader-compact { padding: var(--space-1); gap: var(--space-1); }
+.midi-uploader-loaded { border-color: var(--gadget-midi-loaded-border); }
+
+.midi-summary { display: flex; flex-direction: column; gap: 2px; }
+.midi-summary strong { font-size: var(--font-size-md); }
+
+.midi-tracks-preview summary { cursor: pointer; font-size: var(--font-size-xs); color: var(--gadget-midi-muted); }
+.midi-tracks-preview ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; font-size: var(--font-size-xs); }
+.midi-tracks-preview li { padding: 2px 0; }
+.midi-tracks-preview li small { color: var(--gadget-midi-muted); }
+
+/* ── MidiTrackList ──────────────────────────────────────────────────── */
+.midi-track-list { display: flex; flex-direction: column; gap: var(--space-2); }
+.midi-track-list-header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.midi-track-list-header strong { font-size: var(--font-size-sm); }
+.midi-track-list-hint { font-size: var(--font-size-xs); color: var(--gadget-midi-muted); }
+
+.midi-track-list-items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.midi-track-item {
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.midi-track-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: transparent;
+  color: var(--gadget-midi-fg);
+  border: 0;
+  text-align: left;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+.midi-track-toggle:hover:not(:disabled) { background: var(--color-surface-muted); }
+
+.midi-track-icon { font-size: var(--font-size-base); line-height: 1; }
+.midi-track-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.midi-track-state { font-size: var(--font-size-sm); }
+
+/* Estado muted: apagado visual */
+.midi-track-item.muted { opacity: 0.55; }
+.midi-track-item.muted .midi-track-name { color: var(--gadget-midi-track-muted); }
+.midi-track-item.enabled .midi-track-icon { color: var(--gadget-midi-track-enabled); }
+
+/* Activo (sonando ahora) */
+.midi-track-item.active {
+  border-color: var(--gadget-midi-accent);
+  box-shadow: 0 0 0 1px var(--gadget-midi-accent) inset;
+}
+/* ==========================================================================
+   MIDI transport panel + bar grid
+   ========================================================================== */
+.midi-transport {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+.midi-transport-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.midi-transport-readout {
+  font-size: var(--font-size-xs);
+  color: var(--gadget-midi-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.midi-transport-readout strong { color: var(--gadget-midi-fg); }
+
+.midi-transport-slider {
+  flex: 1 1 140px;
+  min-width: 100px;
+  accent-color: var(--gadget-midi-accent);
+}
+.midi-transport-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  color: var(--gadget-midi-muted);
+  white-space: nowrap;
+}
+.midi-transport-toggle input { accent-color: var(--gadget-midi-accent); }
+
+.midi-transport-bpm {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--font-size-xs);
+  color: var(--gadget-midi-muted);
+}
+.midi-transport-bpm strong { color: var(--gadget-midi-fg); }
+
+.midi-transport-hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--gadget-midi-muted);
+  line-height: 1.3;
+}
+
+.midi-transport-mute {
+  padding: 4px 8px;
+  font-size: var(--font-size-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-md);
+}
+.midi-transport-mute:disabled { opacity: 0.5; }
+
+.midi-transport-actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.midi-transport-actions button {
+  padding: 4px var(--space-2);
+  font-size: var(--font-size-xs);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-bold);
+}
+.midi-transport-actions button:hover:not(:disabled) {
+  border-color: var(--gadget-midi-accent);
+}
+.midi-transport-actions button.primary {
+  background: var(--gadget-midi-accent);
+  color: var(--color-brand-fg);
+  border-color: var(--gadget-midi-accent);
+}
+
+.midi-anchor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.midi-anchor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  color: var(--gadget-midi-fg);
+}
+.midi-anchor-chip button {
+  padding: 0 4px;
+  background: transparent;
+  color: var(--gadget-midi-muted);
+  border: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  font-weight: 900;
+}
+.midi-anchor-chip button:hover { color: var(--color-danger); }
+
+.midi-grid {
+  position: relative;
+  height: 40px;
+  width: 100%;
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+.midi-grid.no-seek { cursor: default; }
+
+.midi-grid-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 1px solid color-mix(in srgb, var(--gadget-midi-border) 70%, transparent);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 2px 4px;
+  font-size: 0.62rem;
+  color: var(--gadget-midi-muted);
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  overflow: hidden;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.midi-grid-bar:nth-child(even) {
+  background: color-mix(in srgb, var(--color-surface) 35%, transparent);
+}
+.midi-grid-bar.active {
+  background: color-mix(in srgb, var(--gadget-midi-accent) 30%, transparent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+.midi-grid-bar span { pointer-events: none; }
+
+.midi-grid-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gadget-midi-accent);
+  box-shadow: 0 0 8px var(--gadget-midi-accent);
+  pointer-events: none;
+  transform: translateX(-1px);
+  z-index: 3;
+}
+.midi-grid-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-warning);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 2;
+}
+.midi-grid-marker::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 0.58rem;
+  color: var(--color-warning);
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* ── Reset button + valores del panel de transporte ─────────────────── */
+.midi-transport-reset {
+  padding: 2px 6px;
+  min-width: var(--control-xs);
+  height: var(--control-xs);
+  background: var(--color-surface);
+  color: var(--gadget-midi-muted);
+  border: 1px solid var(--gadget-midi-border);
+  border-radius: var(--radius-md);
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+.midi-transport-reset:hover:not(:disabled) {
+  border-color: var(--gadget-midi-accent);
+  color: var(--gadget-midi-fg);
+}
+.midi-transport-reset:disabled { opacity: 0.4; }
+
+/* Tooltip rápido en el readout del offset (opcional) */
+.midi-transport-readout[title] {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--gadget-midi-muted) 60%, transparent);
+  text-underline-offset: 2px;
+}
+/* ==========================================================================
+   MIDI · Badge de offset + Wizard de calibración
+   ========================================================================== */
+
+/* ── Badge ──────────────────────────────────────────────────────────── */
+.midi-offset-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--gadget-midi-border);
+  background: var(--color-surface);
+  color: var(--gadget-midi-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease,
+              color 120ms ease, box-shadow 120ms ease;
+  white-space: nowrap;
+}
+.midi-offset-badge:hover:not(:disabled) {
+  border-color: var(--gadget-midi-accent);
+  color: var(--gadget-midi-fg);
+}
+.midi-offset-badge:disabled { opacity: 0.5; cursor: default; }
+
+.midi-offset-badge.active {
+  border-color: var(--gadget-midi-accent);
+  background: color-mix(in srgb, var(--gadget-midi-accent) 18%, transparent);
+  color: var(--gadget-midi-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gadget-midi-accent) 35%, transparent);
+}
+
+.midi-offset-icon { font-size: 0.85rem; line-height: 1; }
+.midi-offset-label { opacity: 0.85; }
+.midi-offset-value { font-variant-numeric: tabular-nums; }
+
+/* ── Wizard modal ───────────────────────────────────────────────────── */
+.offset-wizard-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.offset-wizard {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.offset-wizard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+.offset-wizard-header h3 { margin: 0; font-size: 1rem; }
+
+.offset-wizard-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1;
+}
+.offset-wizard-close:hover { color: var(--color-text); }
+
+.offset-wizard-desc {
+  margin: 0;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.offset-wizard-section {
+  padding: 14px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+.offset-wizard-section:last-of-type { border-bottom: 0; }
+
+.offset-wizard-section h4 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-brand);
+}
+
+.offset-wizard-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.offset-wizard-row button {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.offset-wizard-row button.primary {
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+  border-color: var(--color-brand);
+}
+.offset-wizard-row button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.offset-wizard-muted {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.offset-wizard-error {
+  margin: 0;
+  padding: 8px 18px;
+  color: #fca5a5;
+  font-size: 0.82rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+.offset-wizard-measuring { display: grid; gap: 8px; }
+.offset-wizard-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+.offset-wizard-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  transition: width 200ms ease;
+}
+.offset-wizard-measuring button {
+  align-self: flex-start;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.offset-wizard-slider-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.offset-wizard-slider-row input[type="range"] { accent-color: var(--color-brand); }
+.offset-wizard-slider-row input[type="number"] {
+  width: 90px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.offset-wizard-slider-row span {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.offset-wizard-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--color-border);
+}
+.offset-wizard-footer button {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+.offset-wizard-footer button.primary {
+  background: var(--color-brand);
+  color: var(--color-brand-fg);
+  border-color: var(--color-brand);
+}
+.offset-wizard-footer button:hover:not(:disabled) { filter: brightness(1.05); }

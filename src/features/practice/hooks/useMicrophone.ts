@@ -1,4 +1,10 @@
 /** Hook for capturing microphone audio and exposing a Web Audio analyser. */
+// Ubicación: src/features/practice/hooks/useMicrophone.ts
+// v1.1.0
+// Cambios:
+//   · Detecta NotReadableError / TrackStartError → mensaje específico
+//     "Micrófono en uso en otra pestaña".
+//   · Resto del flujo idéntico (filtros highpass/bandpass/lowpass, analyser).
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface UseMicrophoneResult {
@@ -48,6 +54,7 @@ export function useMicrophone(): UseMicrophoneResult {
       await context.resume();
       const source = context.createMediaStreamSource(nextStream);
 
+      // Filtros: pasa-alto (80 Hz), pasa-banda (centro 540 Hz), pasa-bajo (1000 Hz)
       const highPass = context.createBiquadFilter();
       highPass.type = 'highpass';
       highPass.frequency.value = 80;
@@ -77,8 +84,20 @@ export function useMicrophone(): UseMicrophoneResult {
       setAnalyser(nextAnalyser);
       setIsCapturing(true);
     } catch (captureError) {
-      if (captureError instanceof DOMException && captureError.name === 'NotAllowedError') {
-        setError('Permiso de micrófono denegado. Actívalo desde la configuración del navegador.');
+      // Mensajes específicos según el error
+      if (captureError instanceof DOMException) {
+        if (captureError.name === 'NotAllowedError') {
+          setError('Permiso de micrófono denegado. Actívalo desde la configuración del navegador.');
+        } else if (
+          captureError.name === 'NotReadableError' ||
+          captureError.name === 'TrackStartError'
+        ) {
+          setError(
+            'Micrófono en uso en otra pestaña. Cierra /tuner o /practice duplicados y vuelve a intentarlo.',
+          );
+        } else {
+          setError('No se pudo iniciar el micrófono. Comprueba que esté conectado e disponible.');
+        }
       } else {
         setError('No se pudo iniciar el micrófono. Comprueba que esté conectado e disponible.');
       }

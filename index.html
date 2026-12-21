@@ -6,6 +6,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#171717" />
     <title>GuitarAPP</title>
+
+    <!--
+      Aplica el tema guardado ANTES de pintar para evitar FOUC.
+      Debe ir en <head>, síncrono, fuera de cualquier framework.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var valid = ['black', 'white', 'clasic', 'pop', 'custom'];
+          var theme = valid.indexOf(stored) !== -1 ? stored : 'black';
+          document.documentElement.dataset.theme = theme;
+          // Opcional: <meta theme-color> en función del tema
+          var colors = {
+            black: '#171717',
+            white: '#f7f5f0',
+            clasic: '#f3ead7',
+            pop: '#1a0a2e',
+            custom: '#171717',
+          };
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && colors[theme]) meta.setAttribute('content', colors[theme]);
+        } catch (e) {
+          /* localStorage bloqueado o similar → fallback 'black' */
+          document.documentElement.dataset.theme = 'black';
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,28 @@
+/* ==========================================================================
+   GuitarAPP · Punto de entrada de estilos
+   Orden de import (no reordenar):
+     1) tokens      → variables no-color
+     2) themes      → variables de color + gadget tokens
+     3) base        → reset + tipografía + botones
+     4) components  → piezas UI genéricas
+     5) song-player → visor de canción + panel Modo Play
+     6) library     → biblioteca + editor + song-picker
+     7) settings    → drawer de configuración + modales
+     8) gadgets/*   → widgets del Modo Ensayo (uno por archivo)
+   ========================================================================== */
+@import './tokens.css';
+@import './themes.css';
+@import './base.css';
+@import './components.css';
+@import './song-player.css';
+@import './library.css';
+@import './settings.css';
+
+@import './gadgets/transport.css';
+@import './gadgets/metronome.css';
+@import './gadgets/tuner.css';
+@import './gadgets/detector.css';
+@import './gadgets/midi.css';
+@import './gadgets/audio.css';
+@import './gadgets/chord-bank.css';
+@import './gadgets/tabs.css';

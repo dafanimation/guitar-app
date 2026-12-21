@@ -1,0 +1,122 @@
+/* ==========================================================================
+   tokens.css · Design tokens globales (no-color)
+   Los COLORES viven en themes.css.
+   Breakpoints (referencia — @media no admite variables CSS):
+     --bp-mobile:  600px
+     --bp-tablet:  768px
+     --bp-desktop: 900px
+     --bp-wide:    1024px
+   ========================================================================== */
+:root {
+  /* ── Spacing scale ─────────────────────────────────────────────────── */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --space-9: 64px;
+
+  /* ── Radius ────────────────────────────────────────────────────────── */
+  --radius-none: 0;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-full: 999px;
+
+  /* ── Controls (alturas estándar) ───────────────────────────────────── */
+  --control-xs: 24px;
+  --control-sm: 28px;
+  --control-md: 34px;
+  --control-lg: 42px;
+  --control-xl: 52px;
+
+  /* ── Typography ────────────────────────────────────────────────────── */
+  --font-family-base: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --font-size-xs: 0.72rem;
+  --font-size-sm: 0.82rem;
+  --font-size-md: 0.9rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.15rem;
+  --font-size-xl: 1.35rem;
+  --font-size-2xl: clamp(1.5rem, 3vw, 2.25rem);
+  --font-size-3xl: clamp(2rem, 6vw, 3.5rem);
+  --font-size-lyrics: 20px;
+  --font-size-tabs: 14px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 600;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  --line-height-tight: 1.2;
+  --line-height-base: 1.4;
+  --line-height-loose: 1.6;
+  --line-height-lyrics: 1.4;
+
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.06em;
+  --letter-spacing-wider: 0.14em;
+
+  /* ── Motion ────────────────────────────────────────────────────────── */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-slower: 500ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: ease-in-out;
+  --ease-out: ease-out;
+
+  /* ── Z-index ───────────────────────────────────────────────────────── */
+  --z-base: 0;
+  --z-fab: 80;
+  --z-sheet: 70;
+  --z-header: 100;
+  --z-sticky: 100;
+  --z-dialog: 120;
+  --z-countdown: 190;
+  --z-end-card: 200;
+  --z-overlay: 500;
+  --z-settings: 900;
+  --z-tooltip: 999;
+
+  /* ── Layout ────────────────────────────────────────────────────────── */
+  --header-height: 48px;
+  --topbar-height: auto;
+  --content-max: 960px;
+  --content-max-wide: 1152px;
+  --content-max-library: 1400px;
+
+  /* ── Chord rendering ──────────────────────────────────────────────── */
+  --block-spacing: 1;
+  --chord-gap: 0.3;
+
+  /* ── Shadows (usan --shadow-tint del tema activo) ─────────────────── */
+  --shadow-sm: 0 2px 8px rgba(var(--shadow-tint, 0, 0, 0), 0.18);
+  --shadow-md: 0 8px 20px rgba(var(--shadow-tint, 0, 0, 0), 0.28);
+  --shadow-lg: 0 14px 34px rgba(var(--shadow-tint, 0, 0, 0), 0.35);
+  --shadow-xl: 0 24px 60px rgba(var(--shadow-tint, 0, 0, 0), 0.45);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--color-brand) 35%, transparent);
+}
+
+/* ── Aliases de compatibilidad (nombres antiguos) ─────────────────────
+   Permiten que estilos heredados que aún usen --bg-color, --text-color…
+   sigan funcionando sin cambios.                                        */
+:root {
+  --bg-color: var(--color-bg);
+  --surface-color: var(--color-surface);
+  --text-color: var(--color-text);
+  --muted-text: var(--color-text-muted);
+  --border-color: var(--color-border);
+  --accent-color: var(--color-accent);
+}

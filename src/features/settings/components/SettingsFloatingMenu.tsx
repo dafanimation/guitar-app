@@ -1,5 +1,7 @@
 /** Responsive floating settings drawer: appearance, Play and Ensayo windows. */
 import { useEffect, useRef, useState } from 'react';
+import { TUNINGS, TUNING_ORDER, type TunerId } from '@/features/tuner/tunings';
+
 import {
   useSettings,
   type ChordBankPosition,
@@ -21,6 +23,7 @@ const WINDOW_LABELS: Array<[PracticeWindowId, string]> = [
   ['autoscroll', 'Auto-scroll'],
   ['voice', 'Voz'],
   ['tuner', 'Afinador'],
+  ['midi', 'MIDI (backing track)'],
 ];
 
 export function SettingsFloatingMenu() {
@@ -33,7 +36,8 @@ export function SettingsFloatingMenu() {
     showChordBank, chordBankPosition,
     playLayout, playShowSpectrum, playShowMetronome,
     playShowAutoScroll, playShowNav, compactToolbar,
-    practiceVisibility,
+    practiceVisibility, tunerTuning,
+    setTunerTuning,
     setTheme, setInterfaceMode, setFontFamily,
     setLyricsFontSize, setTabsFontSize, setLineHeight,
     setShowTabs, setBlockSpacing, setChordGap,
@@ -262,6 +266,17 @@ export function SettingsFloatingMenu() {
                   />
                 </label>
               ))}
+              <label className="settings-field">
+                <span>Afinación del guitarra</span>
+                <select
+                  value={tunerTuning}
+                  onChange={(event) => setTunerTuning(event.target.value as TunerId)}
+                >
+                  {TUNING_ORDER.map((id) => (
+                    <option key={id} value={id}>{TUNINGS[id].label}</option>
+                  ))}
+                </select>
+              </label>
             </fieldset>
 
             <button type="button" className="settings-reset" onClick={resetSettings}>

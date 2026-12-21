@@ -35,8 +35,7 @@ export function parseMidi(arrayBuffer: ArrayBuffer): ParsedMidi {
 
   const tempoMap: MidiTempoEvent[] = (midi.header.tempos ?? []).map((t) => ({
     tick: t.ticks,
-    // t.time puede ser undefined en algunos archivos/versiones de la lib.
-    // Si falta, caemos a 0 (la primera marca es en t=0).
+    // t.time puede ser undefined en algunos archivos/versiones de @tonejs/midi.
     timeSec: typeof t.time === 'number' ? t.time : 0,
     bpm: t.bpm,
   }));

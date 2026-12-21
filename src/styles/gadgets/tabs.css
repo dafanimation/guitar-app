@@ -1,0 +1,56 @@
+/* ==========================================================================
+   gadgets/tabs.css · Tablaturas (bloques + secciones)
+   Namespace: --gadget-tabs-*
+   ========================================================================== */
+
+.tabs-column,
+.tabs-window-body { min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; }
+.tabs-window-body { flex: 1 1 auto; padding: var(--space-3); }
+
+.tab-section {
+  margin-bottom: var(--space-6);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  transition: border-color var(--motion-base) var(--ease-standard),
+              background var(--motion-base) var(--ease-standard);
+}
+.tab-section h2 { font-size: var(--font-size-md); color: var(--gadget-tabs-accent); margin: 0 0 10px; }
+.tab-section.tab-section-active {
+  border-color: var(--gadget-tabs-active);
+  background: color-mix(in srgb, var(--gadget-tabs-active) 10%, transparent);
+}
+
+.tab-block {
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--gadget-tabs-border);
+  border-radius: var(--radius-lg);
+  background: var(--gadget-tabs-bg);
+  color: var(--gadget-tabs-fg);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-tabs);
+  line-height: 1.35;
+  transition: font-size var(--motion-base) var(--ease-standard),
+              border-color var(--motion-base) var(--ease-standard),
+              background var(--motion-base) var(--ease-standard);
+}
+.tab-block[data-riff].tab-riff-active,
+.tab-block [data-riff].tab-riff-active { color: var(--gadget-tabs-riff); font-weight: var(--font-weight-bold); }
+.tab-block[data-riff].tab-riff-active {
+  border-color: var(--gadget-tabs-active);
+  background: color-mix(in srgb, var(--gadget-tabs-active) 14%, var(--color-bg));
+}
+
+.practice-song-tabs {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+}
+.practice-song-tabs h4 { margin: var(--space-2) 0 var(--space-1); font-size: var(--font-size-sm); color: var(--gadget-tabs-accent); }
